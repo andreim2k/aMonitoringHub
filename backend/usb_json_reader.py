@@ -37,6 +37,8 @@ class USBJSONReader:
         max_silence_seconds: float = 300.0,  # 5 minutes without data triggers reconnect
         health_check_interval: float = 60.0,  # Check health every 60 seconds
         processor: Optional[Any] = None,  # USBDataProcessor instance for checking actual reading times
+        reset_on_connect: bool = True,  # Pulse DTR on open so the Arduino restarts its sketch
+        boot_settle_seconds: float = 2.0,  # Wait after the reset pulse before reading
     ) -> None:
         """Initializes the USBJSONReader.
 
@@ -48,6 +50,10 @@ class USBJSONReader:
             logger: A logger instance for logging messages.
             max_silence_seconds: Maximum seconds without data before forcing reconnection.
             health_check_interval: Interval in seconds for health checks.
+            reset_on_connect: Whether to pulse DTR after opening the port. The Arduino Due
+                only restarts its sketch on a DTR transition, so without this it stays
+                silent and every read times out. Set False for devices that must not reset.
+            boot_settle_seconds: Seconds to wait after the reset pulse before reading.
         """
         self.device = device
         self.baudrate = baudrate
@@ -56,6 +62,8 @@ class USBJSONReader:
         self.processor = processor  # Store processor reference for health checks
         self.max_silence_seconds = max_silence_seconds
         self.health_check_interval = health_check_interval
+        self.reset_on_connect = reset_on_connect
+        self.boot_settle_seconds = boot_settle_seconds
         self._thread: Optional[threading.Thread] = None
         self._health_check_thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
@@ -308,6 +316,23 @@ class USBJSONReader:
                         ser = serial.Serial(port=port, baudrate=self.baudrate, timeout=2)
                         # Give device a moment to initialize
                         time.sleep(0.2)
+
+                        if self.reset_on_connect:
+                            # The Arduino Due restarts its sketch only on a DTR transition.
+                            # Opening the port alone does not produce one, so the board stays
+                            # in whatever state it was and never emits a line.
+                            try:
+                                ser.dtr = False
+                                time.sleep(0.25)
+                                ser.dtr = True
+                                time.sleep(self.boot_settle_seconds)
+                            except Exception as reset_error:
+                                # Not every adapter exposes DTR; carry on without the reset
+                                if self.logger:
+                                    self.logger.warning(
+                                        f'USBJSONReader: DTR reset pulse failed on {port}: {reset_error}'
+                                    )
+
                         # Flush any stale data
                         ser.reset_input_buffer()
                         ser.reset_output_buffer()
