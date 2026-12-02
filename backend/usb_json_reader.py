@@ -12,6 +12,17 @@ except ImportError:
     list_ports = None
 
 
+# Plausible BME280 ranges. A flaky I2C link yields values such as 188 C or 672 hPa.
+# The pressure floor is well above the sensor's 300 hPa limit and allows sites up to
+# roughly 1400 m; lower it if the sensor moves higher.
+BME280_LIMITS = {
+    'temperature_c': (-40.0, 85.0),
+    'humidity_percent': (1.0, 100.0),
+    'pressure_hpa': (850.0, 1085.0),
+}
+BME280_REJECT_LOG_INTERVAL = 300.0  # seconds between "rejected reading" warnings
+
+
 class USBJSONReader:
     """Reads line-delimited JSON from a USB CDC serial device.
 
@@ -64,6 +75,7 @@ class USBJSONReader:
         self.health_check_interval = health_check_interval
         self.reset_on_connect = reset_on_connect
         self.boot_settle_seconds = boot_settle_seconds
+        self._last_bme280_reject_log: Optional[float] = None
         self._thread: Optional[threading.Thread] = None
         self._health_check_thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
@@ -502,6 +514,33 @@ class USBJSONReader:
         except Exception:
             pass
 
+    def _filter_bme280(self, values: Dict[str, Any]) -> Dict[str, Any]:
+        """Discards a BME280 sample if any of its values is implausible.
+
+        All three values come from the same I2C exchange, so one impossible value
+        makes the others untrustworthy too.
+
+        Args:
+            values: Temperature, humidity and pressure, each possibly None.
+
+        Returns:
+            The values unchanged, or all None if the sample is rejected.
+        """
+        for key, (low, high) in BME280_LIMITS.items():
+            value = values[key]
+            if value is None:
+                continue
+            if isinstance(value, (int, float)) and low <= value <= high:
+                continue
+
+            now = time.monotonic()
+            last = self._last_bme280_reject_log
+            if self.logger and (last is None or now - last >= BME280_REJECT_LOG_INTERVAL):
+                self._last_bme280_reject_log = now
+                self.logger.warning(f'USBJSONReader: Rejected implausible BME280 reading: {values}')
+            return dict.fromkeys(values)
+        return values
+
     def _normalize(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Normalizes the raw JSON payload into a standardized dictionary format.
 
@@ -514,11 +553,17 @@ class USBJSONReader:
         ts = payload.get('timestamp', time.time())
         bm = payload.get('bme280', {})
         mq = payload.get('mq135', {})
-        result = {
-            'timestamp': ts,
+        pressure_hpa = bm.get('pressure_hpa')
+        if pressure_hpa is None and bm.get('pressure_pa') is not None:
+            pressure_hpa = bm.get('pressure_pa') / 100.0
+        climate = self._filter_bme280({
             'temperature_c': bm.get('temperature_c'),
             'humidity_percent': bm.get('humidity_percent'),
-            'pressure_hpa': bm.get('pressure_hpa') or (bm.get('pressure_pa') / 100.0 if bm.get('pressure_pa') else None),
+            'pressure_hpa': pressure_hpa,
+        })
+        result = {
+            'timestamp': ts,
+            **climate,
             'air': {
                 'co2_ppm': mq.get('co2_ppm'),
                 'nh3_ppm': mq.get('nh3_ppm'),
