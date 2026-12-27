@@ -84,6 +84,7 @@ from graphene import ObjectType, String, Float, List as GrapheneList, Field, Int
 from models import init_database, db, TemperatureReading as DBTemperatureReading, HumidityReading as DBHumidityReading, MeterReading as DBMeterReading, WeatherReading as DBWeatherReading, PressureReading as DBPressureReading, AirQualityReading as DBAirQualityReading
 from sensor_reader import TemperatureSensorReader, HumiditySensorReader
 from usb_json_reader import USBJSONReader
+from series import get_series
 
 # Configure logging (use config.json instead of .env)
 log_level = app_config.get('app', {}).get('log_level', 'INFO').upper()
@@ -955,6 +956,20 @@ class USBSensorStatus(ObjectType):
     error = String()
 
 
+class SeriesPoint(ObjectType):
+    """One averaged point of a chart series."""
+    t = Float()
+    v = Float()
+
+
+class Series(ObjectType):
+    """A chart series with its low, average and high."""
+    points = GrapheneList(SeriesPoint)
+    low = Float()
+    average = Float()
+    high = Float()
+
+
 class HealthStatus(ObjectType):
     """GraphQL type for the overall health status of the application."""
     status = String()
@@ -1055,6 +1070,9 @@ class Query(ObjectType):
         day=Int(),
         limit=Int(default_value=1000)
     )
+
+    # Chart history, averaged in the database
+    series = Field(lambda: Series, metric=String(required=True), range=String(default_value='day'))
 
     # System health queries
     system_health_history = GrapheneList(
@@ -1258,6 +1276,13 @@ class Query(ObjectType):
         except Exception as e:
             logger.error(f"Error getting current temperature: {e}")
             return None
+
+    def resolve_series(self, info: Any, metric: str, range: str = 'day') -> 'Series':
+        """Resolves the bucketed history of one metric."""
+        data = get_series(db.engine, metric, range)
+        return Series(
+            points=[SeriesPoint(**point) for point in data['points']],
+            low=data['low'], average=data['average'], high=data['high'])
 
     def resolve_temperature_history(self, info: Any, range: str = "daily", limit: int = 1000, year: Optional[int] = None, month: Optional[int] = None, day: Optional[int] = None) -> List[TemperatureReading]:
         """Resolves the query for historical temperature readings."""

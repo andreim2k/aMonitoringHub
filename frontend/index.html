@@ -1,2416 +1,588 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>aMonitoringHub | Environmental Intelligence</title>
-    
-    <!-- Meta Tags for 2026 Standards -->
-    <meta name="theme-color" content="#030303">
-    <meta name="description" content="Premium real-time environmental monitoring and climate insights.">
-    
-    <!-- Fonts: Geist Sans & Mono (The gold standard for dev-focused 2026 UI) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/font/sans.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/font/mono.css">
-    
-    <!-- Icons & Libraries -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    
-    <style>
-        :root {
-            --bg-page: #000000;
-            --bg-card: #141416;
-            --bg-card-hover: #1C1C1F;
-            --border: rgba(255, 255, 255, 0.14);
-            --border-hover: rgba(255, 255, 255, 0.22);
-            
-            --accent-blue: #38BDF8;
-            --accent-emerald: #10B981;
-            --accent-amber: #F59E0B;
-            --accent-rose: #F43F5E;
-            --accent-purple: #A855F7;
-            
-            --text-primary: #FFFFFF;
-            --text-secondary: #E4E4E7;
-            --text-tertiary: #A1A1AA;
-            
-            --font-sans: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            --font-mono: 'Geist Mono', monospace;
-            
-            --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
-            --shadow-md: 0 4px 12px rgba(0,0,0,0.8);
-            --shadow-lg: 0 12px 32px rgba(0,0,0,0.9);
-            
-            --radius-lg: 24px;
-            --radius-md: 16px;
-            --radius-sm: 12px;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        body {
-            background-color: var(--bg-page);
-            color: var(--text-primary);
-            font-family: var(--font-sans);
-            line-height: 1.5;
-            overflow-x: hidden;
-            min-height: 100vh;
-        }
-
-        /* Ambient Glow Backgrounds */
-        .ambient-glow {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            z-index: -1;
-            overflow: hidden;
-            pointer-events: none;
-        }
-
-        .glow-1 {
-            position: absolute;
-            top: -10%;
-            left: -10%;
-            width: 40%;
-            height: 40%;
-            background: radial-gradient(circle, rgba(56, 189, 248, 0.03) 0%, transparent 70%);
-            filter: blur(60px);
-        }
-
-        .glow-2 {
-            position: absolute;
-            bottom: -5%;
-            right: -5%;
-            width: 50%;
-            height: 50%;
-            background: radial-gradient(circle, rgba(168, 85, 247, 0.03) 0%, transparent 70%);
-            filter: blur(80px);
-        }
-
-        /* Typography Utilities */
-        h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; }
-        .text-mono { font-family: var(--font-mono); }
-        .text-gradient {
-            background: linear-gradient(to bottom right, #fff 30%, #a1a1aa 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        /* Layout */
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 3rem;
-            position: relative;
-            z-index: 10;
-        }
-
-        .logo-group {
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-        }
-
-        .logo {
-            font-size: 1.25rem;
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .logo i { color: var(--accent-blue); }
-
-        .location-badge {
-            font-size: 0.75rem;
-            color: var(--text-tertiary);
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-        }
-
-        .status-pill {
-            background: rgba(16, 185, 129, 0.1);
-            border: 1px solid rgba(16, 185, 129, 0.2);
-            padding: 0.4rem 0.75rem;
-            border-radius: 100px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            color: var(--accent-emerald);
-        }
-
-        .status-dot {
-            width: 6px;
-            height: 6px;
-            background: var(--accent-emerald);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--accent-emerald);
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.5); opacity: 0.5; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
-        /* Bento Grid */
-        .bento-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            grid-auto-rows: minmax(160px, auto);
-            gap: 1.25rem;
-            position: relative;
-            z-index: 10;
-        }
-
-        .bento-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 1.5rem;
-            position: relative;
-            overflow: hidden;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .bento-card[onclick] {
-            cursor: pointer;
-        }
-
-        .bento-card[onclick]:hover {
-            background: var(--bg-card-hover);
-            border-color: var(--border-hover);
-            transform: translateY(-4px);
-            box-shadow: var(--shadow-lg);
-        }
-
-        /* Card Variations */
-        .card-hero { 
-            grid-column: span 2; 
-            grid-row: span 2; 
-            background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.07), transparent), var(--bg-card); 
-        }
-        .card-wide { grid-column: span 2; }
-        .card-tall { grid-column: span 2; grid-row: span 2; }
-        
-        /* Card Internals */
-        .card-label {
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: var(--text-secondary);
-            margin-bottom: 1rem;
-            position: relative;
-            z-index: 2;
-        }
-
-        .card-label i { width: 16px; height: 16px; color: var(--text-tertiary); }
-
-        .card-value {
-            font-size: 2.5rem;
-            font-weight: 700;
-            letter-spacing: -0.04em;
-            margin-bottom: 0.25rem;
-            position: relative;
-            z-index: 2;
-        }
-
-        .card-hero .card-value { font-size: 5rem; line-height: 1; }
-
-        .card-subtext {
-            font-size: 0.85rem;
-            color: var(--text-tertiary);
-            font-weight: 500;
-            position: relative;
-            z-index: 2;
-        }
-
-        .card-trend {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.25rem;
-            font-size: 0.75rem;
-            font-weight: 600;
-            padding: 0.2rem 0.5rem;
-            border-radius: 6px;
-            margin-left: 0.5rem;
-        }
-
-        .trend-up { background: rgba(16, 185, 129, 0.1); color: var(--accent-emerald); }
-        .trend-down { background: rgba(244, 63, 94, 0.1); color: var(--accent-rose); }
-
-        /* Specific Component Styles */
-        .chart-sparkline {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 100px;
-            pointer-events: none;
-            opacity: 0.6;
-            z-index: 1;
-        }
-
-        .meter-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 0.75rem;
-            margin-top: 1.5rem;
-            position: relative;
-            z-index: 2;
-        }
-
-        .meter-item {
-            background: rgba(255,255,255,0.03);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            padding: 0.75rem;
-            text-align: center;
-        }
-
-        .meter-item-label { font-size: 0.65rem; color: var(--text-tertiary); text-transform: uppercase; font-weight: 700; margin-bottom: 0.2rem; }
-        .meter-item-value { font-size: 0.9rem; font-weight: 700; font-family: var(--font-mono); }
-
-        /* Webcam Card */
-        .webcam-preview {
-            width: 100%;
-            height: 100%;
-            border-radius: var(--radius-md);
-            object-fit: cover;
-            object-position: center 90%;
-            border: 1px solid var(--border);
-        }
-
-        .webcam-overlay {
-            position: absolute;
-            inset: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            pointer-events: none;
-        }
-
-        .webcam-controls {
-            position: absolute;
-            bottom: 1rem;
-            left: 1rem;
-            right: 1rem;
-            display: flex;
-            gap: 0.5rem;
-            pointer-events: auto;
-        }
-
-        .btn-glass {
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 10px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-        }
-
-        .btn-glass:hover { background: rgba(255,255,255,0.1); }
-        .btn-glass-active { background: rgba(56,189,248,0.18) !important; border-color: rgba(56,189,248,0.45) !important; color: #38BDF8 !important; }
-
-        /* Modal / Overlay */
-        .overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.8);
-            backdrop-filter: blur(12px);
-            z-index: 1000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 1.5rem;
-        }
-
-        .modal {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            width: 100%;
-            max-width: 800px;
-            max-height: 90vh;
-            padding: 2rem;
-            position: relative;
-            box-shadow: var(--shadow-lg);
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 2rem;
-        }
-
-        .close-btn {
-            background: none;
-            border: none;
-            color: var(--text-secondary);
-            cursor: pointer;
-        }
-
-        /* card-full: full 4-column span on desktop only */
-        .card-full { grid-column: span 4; }
-
-        /* Tablet (≤1024px): collapse to 2-column grid */
-        @media (max-width: 1024px) {
-            .bento-grid { grid-template-columns: repeat(2, 1fr); }
-            .card-full  { grid-column: span 2; }
-            #meterCard  { grid-column: span 2; order: 99; }
-        }
-
-        /* Mobile (≤640px): 2-column grid, single-column cards for hero/tall */
-        @media (max-width: 640px) {
-            .bento-grid {
-                grid-template-columns: repeat(2, 1fr);
-                grid-auto-rows: auto;
-                gap: 0.75rem;
-            }
-
-            .card-hero, .card-tall {
-                grid-column: span 1;
-                grid-row: span 1;
-            }
-            .card-hero .card-value { font-size: 2.5rem; }
-
-            /* All wide/full cards become full-width on mobile */
-            .card-wide, .card-full {
-                grid-column: span 2;
-            }
-
-            /* Meter card always last and full-width */
-            #meterCard {
-                grid-column: span 2;
-                order: 99;
-            }
-
-            /* Meter card internal layout: stack vertically */
-            .meter-layout {
-                grid-template-columns: 1fr !important;
-            }
-            #webcamContainer {
-                width: 100% !important;
-                height: 150px !important;
-                margin-bottom: 1rem !important;
-            }
-
-            .container { padding: 1rem; }
-            header { margin-bottom: 2rem; }
-
-            .modal {
-                padding: 1rem;
-                max-height: 95vh;
-                border-radius: var(--radius);
-            }
-            .modal-header {
-                margin-bottom: 0.75rem;
-            }
-
-            .meter-grid {
-                grid-template-columns: 1fr;
-                gap: 0.5rem;
-            }
-            .meter-item {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 0.6rem 0.75rem;
-                text-align: left;
-            }
-            .meter-item-label { margin-bottom: 0; font-size: 0.6rem; }
-            .meter-item-value { font-size: 0.8rem; }
-        }
-
-        /* Severity Colors */
-        .val-ok { color: var(--accent-emerald); }
-        .val-warn { color: var(--accent-amber); }
-        .val-bad { color: var(--accent-rose); }
-        
-        /* Refined Offline State */
-        .sensor-offline {
-            border-color: rgba(244, 63, 94, 0.4) !important;
-            pointer-events: none !important;
-            cursor: not-allowed !important;
-            transition: all 0.5s ease;
-        }
-
-        .sensor-offline * {
-            pointer-events: none !important;
-        }
-
-        /* Dim card content elegantly */
-        .sensor-offline > *:not(.offline-watermark) {
-            opacity: 0.15 !important;
-            filter: grayscale(0.8) blur(1px) brightness(0.5) !important;
-        }
-
-        .offline-watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) rotate(-4deg);
-            font-size: 1rem;
-            font-weight: 800;
-            color: #FFFFFF;
-            background: #F43F5E;
-            padding: 0.4rem 1rem;
-            border-radius: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.12em;
-            pointer-events: none;
-            display: none;
-            z-index: 100;
-            white-space: nowrap;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .sensor-offline .offline-watermark {
-            display: block;
-        }
-        
-        /* Spinner */
-        .spinner {
-            width: 24px;
-            height: 24px;
-            border: 2px solid rgba(255,255,255,0.1);
-            border-top-color: var(--accent-blue);
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* Skeleton */
-        .skeleton {
-            background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 75%);
-            background-size: 200% 100%;
-            animation: shimmer 1.5s infinite;
-        }
-        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-    </style>
-
-    <!-- Hacker TUI visual system. The original rules remain as a functional
-         baseline; this layer deliberately replaces their visual language. -->
-    <style id="tui-redesign">
-        :root, :root[data-theme="codex"] {
-            --bg-page:#080a0c; --bg-card:#0d1014; --bg-card-hover:#11161b; --bg-raised:#151a20;
-            --border:#2a3038; --border-hover:#c7ff4a; --accent-blue:#c7ff4a; --accent-emerald:#5ee6a8;
-            --accent-amber:#f0c674; --accent-rose:#ff657a; --accent-purple:#b7a0ff; --text-primary:#eef2f6;
-            --text-secondary:#aeb7c2; --text-tertiary:#69737f; --grid-color:rgba(199,255,74,.045);
-            --panel-tint:rgba(199,255,74,.035); --selection:#c7ff4a; --selection-ink:#080a0c;
-            --shadow-sm:none; --shadow-md:none; --shadow-lg:8px 8px 0 rgba(0,0,0,.35);
-            --radius-lg:0; --radius-md:0; --radius-sm:0;
-        }
-        :root[data-theme="grayscale"] {
-            --bg-page:#090909; --bg-card:#111; --bg-card-hover:#181818; --bg-raised:#202020;
-            --border:#393939; --border-hover:#f4f4f4; --accent-blue:#f4f4f4; --accent-emerald:#d6d6d6;
-            --accent-amber:#aaa; --accent-rose:#fff; --accent-purple:#c5c5c5; --text-primary:#f5f5f5;
-            --text-secondary:#b8b8b8; --text-tertiary:#707070; --grid-color:rgba(255,255,255,.035);
-            --panel-tint:rgba(255,255,255,.025); --selection:#fff; --selection-ink:#000;
-        }
-        :root[data-theme="vt100"] {
-            --bg-page:#001407; --bg-card:#001b09; --bg-card-hover:#00280d; --bg-raised:#003312;
-            --border:#087a31; --border-hover:#3cff78; --accent-blue:#3cff78; --accent-emerald:#53ff8d;
-            --accent-amber:#b8ff43; --accent-rose:#ff6b6b; --accent-purple:#63ffb0; --text-primary:#a4ffbf;
-            --text-secondary:#55d87b; --text-tertiary:#267a44; --grid-color:rgba(60,255,120,.055);
-            --panel-tint:rgba(60,255,120,.045); --selection:#3cff78; --selection-ink:#001407;
-        }
-        :root[data-theme="github-dark"] {
-            --bg-page:#0d1117; --bg-card:#161b22; --bg-card-hover:#1f2630; --bg-raised:#21262d;
-            --border:#30363d; --border-hover:#58a6ff; --accent-blue:#58a6ff; --accent-emerald:#3fb950;
-            --accent-amber:#d29922; --accent-rose:#f85149; --accent-purple:#bc8cff; --text-primary:#f0f6fc;
-            --text-secondary:#b1bac4; --text-tertiary:#6e7681; --grid-color:rgba(88,166,255,.035);
-            --panel-tint:rgba(88,166,255,.025); --selection:#58a6ff; --selection-ink:#0d1117;
-        }
-        :root[data-theme="github-light"] {
-            --bg-page:#f6f8fa; --bg-card:#fff; --bg-card-hover:#f3f4f6; --bg-raised:#eaeef2;
-            --border:#d0d7de; --border-hover:#0969da; --accent-blue:#0969da; --accent-emerald:#1a7f37;
-            --accent-amber:#9a6700; --accent-rose:#cf222e; --accent-purple:#8250df; --text-primary:#1f2328;
-            --text-secondary:#59636e; --text-tertiary:#818b98; --grid-color:rgba(9,105,218,.055);
-            --panel-tint:rgba(9,105,218,.025); --selection:#0969da; --selection-ink:#fff;
-        }
-        :root[data-theme="claude"] {
-            --bg-page:#f0eee8; --bg-card:#faf9f6; --bg-card-hover:#f4f0e8; --bg-raised:#e7e2d8;
-            --border:#c9c1b4; --border-hover:#d97757; --accent-blue:#d97757; --accent-emerald:#397a62;
-            --accent-amber:#a66a2c; --accent-rose:#c0444a; --accent-purple:#7656a0; --text-primary:#2b2926;
-            --text-secondary:#625d56; --text-tertiary:#938b80; --grid-color:rgba(217,119,87,.06);
-            --panel-tint:rgba(217,119,87,.035); --selection:#d97757; --selection-ink:#fffaf5;
-        }
-        :root[data-theme="vscode"] {
-            --bg-page:#181818; --bg-card:#1f1f1f; --bg-card-hover:#252526; --bg-raised:#2d2d30;
-            --border:#3c3c3c; --border-hover:#007acc; --accent-blue:#4fc1ff; --accent-emerald:#4ec9b0;
-            --accent-amber:#dcdcaa; --accent-rose:#f44747; --accent-purple:#c586c0; --text-primary:#d4d4d4;
-            --text-secondary:#adadad; --text-tertiary:#6a6a6a; --grid-color:rgba(79,193,255,.035);
-            --panel-tint:rgba(0,122,204,.03); --selection:#007acc; --selection-ink:#fff;
-        }
-        :root[data-theme="matrix"] {
-            --bg-page:#000; --bg-card:#030703; --bg-card-hover:#071007; --bg-raised:#091509;
-            --border:#123d12; --border-hover:#00ff41; --accent-blue:#00ff41; --accent-emerald:#00ff41;
-            --accent-amber:#b6ff00; --accent-rose:#ff335f; --accent-purple:#49ff78; --text-primary:#b5ffb5;
-            --text-secondary:#48c948; --text-tertiary:#246824; --grid-color:rgba(0,255,65,.06);
-            --panel-tint:rgba(0,255,65,.035); --selection:#00ff41; --selection-ink:#000;
-        }
-        :root[data-theme="dracula"] {
-            --bg-page:#191a21; --bg-card:#282a36; --bg-card-hover:#303341; --bg-raised:#343746;
-            --border:#44475a; --border-hover:#bd93f9; --accent-blue:#8be9fd; --accent-emerald:#50fa7b;
-            --accent-amber:#f1fa8c; --accent-rose:#ff5555; --accent-purple:#bd93f9; --text-primary:#f8f8f2;
-            --text-secondary:#c7c7c2; --text-tertiary:#72758a; --grid-color:rgba(189,147,249,.045);
-            --panel-tint:rgba(189,147,249,.035); --selection:#bd93f9; --selection-ink:#191a21;
-        }
-        :root[data-theme="nord"] {
-            --bg-page:#242933; --bg-card:#2e3440; --bg-card-hover:#353c49; --bg-raised:#3b4252;
-            --border:#4c566a; --border-hover:#88c0d0; --accent-blue:#88c0d0; --accent-emerald:#a3be8c;
-            --accent-amber:#ebcb8b; --accent-rose:#bf616a; --accent-purple:#b48ead; --text-primary:#eceff4;
-            --text-secondary:#d8dee9; --text-tertiary:#7b88a1; --grid-color:rgba(136,192,208,.04);
-            --panel-tint:rgba(136,192,208,.03); --selection:#88c0d0; --selection-ink:#242933;
-        }
-        :root[data-theme="solarized"] {
-            --bg-page:#002b36; --bg-card:#073642; --bg-card-hover:#0b404d; --bg-raised:#114b57;
-            --border:#42636a; --border-hover:#2aa198; --accent-blue:#268bd2; --accent-emerald:#859900;
-            --accent-amber:#b58900; --accent-rose:#dc322f; --accent-purple:#6c71c4; --text-primary:#fdf6e3;
-            --text-secondary:#93a1a1; --text-tertiary:#657b83; --grid-color:rgba(42,161,152,.05);
-            --panel-tint:rgba(42,161,152,.03); --selection:#2aa198; --selection-ink:#002b36;
-        }
-        :root[data-theme="amber"] {
-            --bg-page:#120900; --bg-card:#190d00; --bg-card-hover:#241400; --bg-raised:#2e1900;
-            --border:#6f3d00; --border-hover:#ffb000; --accent-blue:#ffb000; --accent-emerald:#ffd05c;
-            --accent-amber:#ffb000; --accent-rose:#ff5b2e; --accent-purple:#ffc34d; --text-primary:#ffd27a;
-            --text-secondary:#d88b1e; --text-tertiary:#7f4c08; --grid-color:rgba(255,176,0,.06);
-            --panel-tint:rgba(255,176,0,.04); --selection:#ffb000; --selection-ink:#120900;
-        }
-        :root[data-theme="cyberpunk"] {
-            --bg-page:#080612; --bg-card:#100b20; --bg-card-hover:#17102c; --bg-raised:#1d1235;
-            --border:#39256a; --border-hover:#00f6ff; --accent-blue:#00f6ff; --accent-emerald:#55ff9a;
-            --accent-amber:#fff500; --accent-rose:#ff2a6d; --accent-purple:#d300c5; --text-primary:#f7f5ff;
-            --text-secondary:#b8aadd; --text-tertiary:#6b5b91; --grid-color:rgba(0,246,255,.055);
-            --panel-tint:rgba(255,42,109,.035); --selection:#00f6ff; --selection-ink:#080612;
-        }
-        :root[data-theme="synthwave"] {
-            --bg-page:#15102a; --bg-card:#20153d; --bg-card-hover:#281a4b; --bg-raised:#31205a;
-            --border:#563c7c; --border-hover:#f92aad; --accent-blue:#36f9f6; --accent-emerald:#72f1b8;
-            --accent-amber:#fede5d; --accent-rose:#fe4450; --accent-purple:#f92aad; --text-primary:#fff8ff;
-            --text-secondary:#d7c4f2; --text-tertiary:#826ba9; --grid-color:rgba(54,249,246,.05);
-            --panel-tint:rgba(249,42,173,.035); --selection:#f92aad; --selection-ink:#15102a;
-        }
-        :root[data-theme="phosphor"] {
-            --bg-page:#07100f; --bg-card:#0b1815; --bg-card-hover:#10221d; --bg-raised:#163028;
-            --border:#285647; --border-hover:#7fffd4; --accent-blue:#7fffd4; --accent-emerald:#6fffc3;
-            --accent-amber:#d4ff7f; --accent-rose:#ff6f91; --accent-purple:#8fded0; --text-primary:#c8ffe9;
-            --text-secondary:#78bd9f; --text-tertiary:#3f755f; --grid-color:rgba(127,255,212,.055);
-            --panel-tint:rgba(127,255,212,.035); --selection:#7fffd4; --selection-ink:#07100f;
-        }
-        * { scrollbar-width:thin; scrollbar-color:var(--border-hover) var(--bg-page); }
-        *::selection { background:var(--selection); color:var(--selection-ink); }
-        html { background:var(--bg-page); color-scheme:dark; }
-        html[data-theme="github-light"],html[data-theme="claude"] { color-scheme:light; }
-        body {
-            background-color:var(--bg-page);
-            background-image:linear-gradient(var(--grid-color) 1px,transparent 1px),linear-gradient(90deg,var(--grid-color) 1px,transparent 1px);
-            background-size:28px 28px; color:var(--text-primary); font-family:var(--font-mono); line-height:1.35;
-        }
-        body::after {
-            content:""; position:fixed; inset:0; z-index:9999; pointer-events:none; opacity:.45;
-            background:repeating-linear-gradient(0deg,rgba(0,0,0,.045),rgba(0,0,0,.045) 1px,transparent 1px,transparent 3px);
-        }
-        .ambient-glow { display:none; }
-        .container { width:min(100%,1480px); max-width:none; padding:18px; }
-        header {
-            margin:0; min-height:74px; padding:10px 12px; gap:16px; border:1px solid var(--border);
-            border-top:3px solid var(--accent-blue); background:var(--bg-card);
-        }
-        header::before {
-            content:"root@monitoring-hub:~/telemetry"; position:absolute; top:-12px; left:10px; padding:1px 7px;
-            color:var(--accent-blue); background:var(--bg-page); font-size:10px; font-weight:700;
-        }
-        .logo-group { gap:3px; min-width:0; }
-        .logo { font-family:var(--font-mono); font-size:16px; letter-spacing:.04em; text-transform:uppercase; }
-        .logo::before { content:">_"; color:var(--accent-blue); font-weight:900; }
-        .logo i,.location-badge i { display:none; }
-        .text-gradient { background:none; -webkit-text-fill-color:currentColor; color:var(--text-primary); }
-        .location-badge { font-family:var(--font-mono); color:var(--text-tertiary); font-size:10px; text-transform:uppercase; letter-spacing:.08em; }
-        .location-badge::before { content:"// "; color:var(--accent-blue); }
-        .header-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
-        .theme-control { display:flex; align-items:center; height:34px; border:1px solid var(--border); background:var(--bg-page); }
-        .theme-control label { padding:0 8px; color:var(--text-tertiary); font-size:9px; letter-spacing:.1em; text-transform:uppercase; border-right:1px solid var(--border); }
-        .theme-control select {
-            min-width:146px; height:32px; border:0; border-radius:0; outline:0; padding:0 28px 0 9px;
-            background:var(--bg-page); color:var(--text-primary); font:700 11px var(--font-mono); text-transform:uppercase;
-        }
-        .theme-control select:focus { box-shadow:inset 0 0 0 1px var(--accent-blue); }
-        .status-pill {
-            height:34px; padding:0 10px; border-radius:0; border:1px solid var(--accent-emerald); background:transparent;
-            color:var(--accent-emerald); font-size:10px; letter-spacing:.08em; text-transform:uppercase;
-        }
-        .status-dot { width:7px; height:7px; border-radius:0; box-shadow:0 0 8px var(--accent-emerald); }
-        .terminal-clock { min-width:80px; color:var(--text-secondary); font-size:10px; text-align:right; }
-        .command-strip { display:flex; align-items:stretch; margin:8px 0; min-height:31px; border:1px solid var(--border); background:var(--bg-card); overflow-x:auto; white-space:nowrap; }
-        .command-strip span { display:flex; align-items:center; padding:0 11px; border-right:1px solid var(--border); color:var(--text-tertiary); font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
-        .command-strip .command-active { color:var(--selection-ink); background:var(--selection); font-weight:800; }
-        .command-strip .command-path { margin-left:auto; border:0; color:var(--accent-blue); }
-        .system-banner { display:grid; grid-template-columns:repeat(4,1fr); margin-bottom:8px; border:1px solid var(--border); background:var(--panel-tint); }
-        .system-banner div { min-width:0; padding:6px 9px; border-right:1px solid var(--border); font-size:9px; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:.06em; }
-        .system-banner div:last-child { border:0; }
-        .system-banner strong { color:var(--text-primary); font-weight:700; }
-        .system-banner strong::before { content:"["; color:var(--accent-blue); }
-        .system-banner strong::after { content:"]"; color:var(--accent-blue); }
-        .bento-grid { grid-template-columns:repeat(12,minmax(0,1fr)); grid-auto-rows:minmax(156px,auto); gap:8px; }
-        .bento-card {
-            min-width:0; padding:36px 14px 13px; border:1px solid var(--border); border-radius:0;
-            background:linear-gradient(135deg,var(--panel-tint),transparent 45%),var(--bg-card);
-            box-shadow:none; transition:background .12s,border-color .12s,box-shadow .12s; overflow:hidden;
-        }
-        .bento-card::before {
-            content:"[ " attr(data-module) " ]"; position:absolute; top:0; left:0; right:0; height:24px;
-            display:flex; align-items:center; padding:0 9px; border-bottom:1px solid var(--border); background:var(--bg-raised);
-            color:var(--text-tertiary); font-size:9px; font-weight:700; letter-spacing:.12em;
-        }
-        .bento-card::after { content:"+"; position:absolute; top:4px; right:8px; color:var(--accent-blue); font-size:11px; }
-        .bento-card[onclick]:hover { background:var(--bg-card-hover); border-color:var(--border-hover); transform:none; box-shadow:inset 3px 0 0 var(--accent-blue); }
-        .bento-card[onclick]:focus-visible { outline:2px solid var(--accent-blue); outline-offset:2px; }
-        .card-hero { grid-column:span 7; grid-row:span 2; background:linear-gradient(135deg,var(--panel-tint),transparent 48%),var(--bg-card); }
-        .card-tall { grid-column:span 5; grid-row:span 2; }
-        #humidityCard,#pressureCard,#weatherCard,#hardwareCard { grid-column:span 3; }
-        .card-wide { grid-column:span 6; }
-        .card-full { grid-column:span 12; }
-        .card-label { margin:0 0 15px; color:var(--text-secondary); font:700 10px var(--font-mono); letter-spacing:.12em; text-transform:uppercase; }
-        .card-label::before { content:"$ get "; color:var(--accent-blue); }
-        .card-label i { width:14px; height:14px; color:var(--accent-blue); stroke-width:1.5; }
-        .card-value { margin:0 0 4px; color:var(--text-primary); font:700 clamp(28px,3vw,42px)/1 var(--font-mono); letter-spacing:-.06em; }
-        .card-hero .card-value { font-size:clamp(54px,8vw,102px); text-shadow:0 0 26px color-mix(in srgb,var(--accent-blue) 22%,transparent); }
-        .card-subtext { color:var(--text-tertiary); font:500 10px/1.5 var(--font-mono); text-transform:uppercase; }
-        .card-trend { border:1px solid currentColor; border-radius:0; background:transparent; font-size:9px; }
-        .trend-up,.trend-down { background:transparent; }
-        .chart-sparkline { height:120px; opacity:.95; }
-        .meter-grid { gap:6px; margin-top:18px; }
-        .meter-item { padding:9px 7px; border:1px solid var(--border); border-radius:0; background:var(--bg-page); text-align:left; }
-        .meter-item-label { color:var(--text-tertiary); font-size:9px; letter-spacing:.12em; }
-        .meter-item-label::before { content:"::"; color:var(--accent-blue); margin-right:4px; }
-        .meter-item-value { color:var(--text-primary); font-size:13px; }
-        #weatherIcon { filter:saturate(.65); }
-        #hardwareCard>div:last-child>div { padding:4px 0; border-bottom:1px dotted var(--border); }
-        #hardwareCard>div:last-child>div span:first-child::before { content:"/dev/"; color:var(--text-tertiary); }
-        #webcamContainer { border:1px solid var(--border); background:var(--bg-page); }
-        .webcam-preview { border:0; border-radius:0; filter:saturate(.55) contrast(1.08); }
-        .meter-controls { padding:7px; border:1px solid var(--border); background:var(--bg-page); }
-        input[type="range"],input[type="checkbox"] { accent-color:var(--accent-blue); }
-        .btn-glass { min-height:32px; border:1px solid var(--border); border-radius:0; background:var(--bg-page); backdrop-filter:none; color:var(--text-secondary); font:700 10px var(--font-mono); text-transform:uppercase; letter-spacing:.06em; }
-        .btn-glass:hover { border-color:var(--accent-blue); background:var(--panel-tint); color:var(--accent-blue); }
-        .btn-glass-active { background:var(--selection)!important; border-color:var(--selection)!important; color:var(--selection-ink)!important; }
-        footer { margin:10px 0 0!important; padding:10px; border:1px solid var(--border); text-align:left!important; font-family:var(--font-mono); }
-        footer p::before { content:"root@hub:~$ "; color:var(--accent-blue); }
-        .overlay { padding:18px; background:color-mix(in srgb,var(--bg-page) 88%,transparent); backdrop-filter:blur(4px); }
-        .modal { max-width:980px; padding:42px 16px 16px; border:1px solid var(--border); border-top:3px solid var(--accent-blue); border-radius:0; background:var(--bg-card); box-shadow:12px 12px 0 rgba(0,0,0,.35); }
-        .modal::before { content:"history.log — read only"; position:absolute; top:0; left:0; right:0; height:27px; display:flex; align-items:center; padding:0 9px; border-bottom:1px solid var(--border); color:var(--text-tertiary); background:var(--bg-raised); font-size:9px; text-transform:uppercase; letter-spacing:.1em; }
-        .modal-header { margin-bottom:14px; padding-bottom:12px; border-bottom:1px dashed var(--border); }
-        .modal-header h2 { font:700 17px var(--font-mono); text-transform:uppercase; }
-        .close-btn { width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--border); color:var(--text-secondary); }
-        .close-btn:hover { border-color:var(--accent-rose); color:var(--accent-rose); }
-        .offline-watermark { border:1px solid var(--accent-rose); border-radius:0; background:var(--bg-page); color:var(--accent-rose); box-shadow:6px 6px 0 rgba(0,0,0,.4); font-size:10px; }
-        .sensor-offline { border-color:var(--accent-rose)!important; }
-        .spinner { border-radius:0; border-color:var(--border); border-top-color:var(--accent-blue); }
-        @media(max-width:1024px) {
-            .bento-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
-            .card-hero,.card-tall,#humidityCard,#pressureCard,#weatherCard,#hardwareCard { grid-column:span 3; }
-            .card-wide,.card-full,#meterCard { grid-column:span 6; }
-            .system-banner { grid-template-columns:repeat(2,1fr); }
-        }
-        @media(max-width:640px) {
-            body::after { opacity:.25; }
-            .container { padding:10px 8px max(12px,env(safe-area-inset-bottom)); }
-            header { min-height:auto; align-items:flex-start; padding:10px; flex-direction:column; }
-            .header-actions { width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
-            .theme-control { min-width:0; } .theme-control label { display:none; }
-            .theme-control select { width:100%; min-width:0; font-size:11px; }
-            .terminal-clock { position:absolute; top:12px; right:10px; }
-            .status-pill { justify-content:center; padding:0 8px; }
-            .command-strip { margin:6px 0; } .command-strip span { padding:0 9px; } .command-strip .command-path { display:none; }
-            .system-banner { grid-template-columns:1fr 1fr; } .system-banner div { padding:6px; font-size:8px; }
-            .bento-grid { display:grid; grid-template-columns:1fr; gap:6px; }
-            .card-hero,.card-tall,#humidityCard,#pressureCard,#weatherCard,#hardwareCard,.card-wide,.card-full,#meterCard { grid-column:1; grid-row:auto; }
-            .bento-card { min-height:146px; padding:34px 12px 11px; } .card-hero { min-height:260px; }
-            .card-hero .card-value { font-size:clamp(58px,21vw,84px); } .card-value { font-size:30px; }
-            .meter-grid { grid-template-columns:repeat(3,1fr); } .meter-item { display:block; padding:7px; text-align:left; }
-            .meter-layout { grid-template-columns:1fr!important; gap:12px!important; }
-            #webcamContainer { width:100%!important; height:auto!important; aspect-ratio:16/7; margin:0!important; }
-            .meter-controls { display:grid!important; grid-template-columns:1fr auto auto; }
-            .modal { max-height:calc(100dvh - 12px); padding:39px 10px 10px; } .overlay { padding:6px; }
-            .modal>div:has(>#modalChart) { height:52dvh!important; min-height:280px; }
-        }
-        @media(max-width:380px) {
-            .logo { font-size:14px; } .location-badge,.status-pill { font-size:9px; }
-            .meter-grid { grid-template-columns:1fr; } .meter-item { display:flex; justify-content:space-between; }
-        }
-        @media(prefers-reduced-motion:reduce) {
-            *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
-        }
-    </style>
+<meta charset="utf-8">
+<title>Monitoring Hub</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Climate, air quality, electricity and sensor health at a glance.">
+<meta name="theme-color" content="#f4f4f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Monitoring">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32x32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f4f2,#0e0f11);--card:light-dark(#fff,#17191c);--sub:light-dark(#f6f6f4,#1e2125);
+--line:light-dark(#e5e5e1,#292c31);--ink:light-dark(#17181a,#f1f2f3);--mut:light-dark(#62656a,#a0a4ab);
+--accent:light-dark(#1b64be,#6aabf1);
+--temp:light-dark(#e0601f,#f0803f);--hum:light-dark(#257de0,#4a9bf0);--pres:light-dark(#6a4ce2,#9887ef);--air:light-dark(#00906f,#1fbd9c);--plug:light-dark(#b97f00,#dfa01f);
+--ok:light-dark(#0a7a1c,#3cc653);--warn:light-dark(#8a5a00,#f5b73a);--bad:light-dark(#c02a2b,#f27a7b);
+--badbg:light-dark(#fdeeed,#2c191b);--shadow:light-dark(0 1px 2px #0000000d,0 0 #0000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Geist,-apple-system,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0}h2{font-size:15px;font-weight:600}h3{font-size:14px;font-weight:600;margin:18px 0 6px}ul{list-style:none;padding:0}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.03em;font-weight:600}
+.mut{color:var(--mut)}.sm{font-size:13px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top)}
+.wrap{max-width:1280px;margin:auto;padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+.top{display:flex;align-items:center;gap:10px;height:64px}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+h1{font-size:17px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.live{display:flex;align-items:center;gap:7px;font-size:14px;margin-right:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;display:inline-block}.dot.bad{background:var(--bad)}.dot.wait{background:var(--mut)}
+.icon-btn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;flex:none}
+main{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;padding-top:8px;padding-bottom:max(40px,env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px}
+.notice{grid-column:1/-1;display:flex;align-items:center;gap:12px;background:var(--badbg);border-radius:14px;padding:12px 16px}
+.notice svg{color:var(--bad)}.notice b{font-weight:600}
+.explore{grid-column:1/-1;padding:0;overflow:hidden}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.tile{text-align:left;padding:18px 20px 16px;border-right:1px solid var(--line);background:var(--sub);position:relative;display:grid;gap:6px;align-content:start}
+.tile:last-child{border-right:0}.tile:hover{background:var(--card)}
+.tile[aria-selected=true]{background:var(--card);box-shadow:0 1px 0 var(--card)}
+.tile[aria-selected=true]::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--c)}
+.tile:focus-visible{outline-offset:-3px}
+.tile>*{pointer-events:none}
+.tile .l{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);font-weight:500}.tile .l svg{color:var(--c)}
+.tile .v{font-size:34px;line-height:1.1;white-space:nowrap}.tile .v small{font-size:16px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:3px}
+.tile.off .v{color:var(--mut)}
+.st{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}.st svg{width:14px;height:14px}.st.ok svg{color:var(--ok)}.st.bad{color:var(--bad)}
+.plot{padding:18px 20px 14px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:8px}
+.stats{display:flex;gap:22px;font-size:14px;color:var(--mut);min-height:22px}.stats b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;margin-left:5px}
+.seg{display:flex;background:var(--sub);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{min-height:38px;padding:0 16px;border-radius:9px;font-size:14px;color:var(--mut);font-weight:500;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.chart{position:relative;height:300px;touch-action:pan-y}.chart svg{display:block;width:100%;height:100%;overflow:visible}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);text-align:center;padding:16px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:7px 11px;font-size:13px;white-space:nowrap;top:0;left:0;opacity:0}.tip b{display:block;font-size:15px;font-weight:600}
+.third{grid-column:span 4;display:flex;flex-direction:column}.wide{grid-column:span 8}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.hd .t{display:flex;align-items:center;gap:9px}.hd .t svg{color:var(--mut)}
+.more{display:flex;align-items:center;gap:4px;min-height:44px;margin:-12px -8px;padding:0 8px;border-radius:10px;font-size:13px;color:var(--mut);font-weight:500;white-space:nowrap}.more:hover{color:var(--ink)}.more svg{width:14px;height:14px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:14px 0 6px}.scale i{height:8px;border-radius:4px;background:var(--line)}.scale i.on{background:var(--air)}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:18px}
+.rows{display:grid;margin-block:-6px;flex:1;grid-auto-rows:1fr}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row>span:last-child{white-space:nowrap;flex:none;font-variant-numeric:tabular-nums;font-weight:500}
+.big{font-size:44px;line-height:1.05}.big small{font-size:18px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:5px}
+.elec{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+.elec>div:first-child{display:flex;flex-direction:column}
+.bars{display:flex;align-items:flex-end;gap:8px;min-height:150px;flex:1;margin-top:18px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;color:var(--mut);gap:5px}
+.bars i{width:100%;max-width:36px;background:var(--plug);border-radius:5px 5px 0 0;min-height:2px}.bars b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.cam{border-radius:12px;overflow:hidden;background:var(--sub);aspect-ratio:16/9;position:relative;display:grid;place-items:center}
+.cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.cam p{padding:16px;text-align:center}
+.ctl{display:flex;align-items:center;gap:4px 12px;margin-top:12px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:500;display:flex;align-items:center;gap:8px}
+.btn:disabled{opacity:.55;cursor:progress}
+.gain{display:flex;align-items:center;gap:12px;flex:1 0 100%;order:3;font-size:14px;color:var(--mut)}input[type=range]{flex:1;accent-color:var(--accent);height:44px;width:60px}
+.sw{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);min-height:44px;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;width:42px;height:26px;border-radius:13px;background:var(--line);margin:0;position:relative;cursor:pointer}.sw input::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s;box-shadow:0 1px 2px #0004}.sw input:checked{background:var(--accent)}.sw input:checked::after{left:19px}
+.lead{display:flex;align-items:center;gap:16px;margin-bottom:16px}.lead svg{width:60px;height:60px;flex:none}.lead p:first-child{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.sn{display:flex;align-items:center;gap:12px;font-weight:500}.sn small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:0;width:min(760px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#0008;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}.dh h2{font-size:17px}
+.db{padding:16px 20px 20px;overflow:auto;-webkit-overflow-scrolling:touch}
+.db .tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.db li{padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.db li:first-child{border-top:0}.db li>span:last-child{text-align:right;flex:none}
+@media(max-width:1000px){.third,.wide{grid-column:span 6}.elecc{grid-column:1/-1}.tile{padding:16px 14px}.tile .v{font-size:28px}}
+@media(max-width:760px){
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.top{height:56px}.clock{display:none}main{gap:12px}.third,.wide{grid-column:1/-1}.card{border-radius:16px;padding:16px}.explore{padding:0}
+.tiles{grid-template-columns:1fr 1fr}.tile{padding:14px 16px;border-bottom:1px solid var(--line)}
+.tile:first-child{grid-column:1/-1;border-right:0}.tile:nth-child(3),.tile:nth-child(5){border-right:0}.tile:nth-child(n+4){border-bottom:0}.tile:first-child .v{font-size:46px}
+.plot{padding:16px}.ph .seg{width:100%}.seg button{flex:1;padding:0 6px;min-height:44px}.stats{width:100%;justify-content:space-between;gap:8px}.stats b{display:block;margin:0;font-size:16px;white-space:nowrap}.chart{height:230px}
+.elec{grid-template-columns:1fr;gap:20px}.notice{align-items:flex-start}
+dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:90dvh}.db{padding:14px 16px max(20px,env(safe-area-inset-bottom))}.db .seg{width:100%}}
+@media(max-width:400px){.lw{display:none}.live{margin-right:2px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>try{const t=localStorage.getItem('hub-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 </head>
 <body>
-    <div class="ambient-glow">
-        <div class="glow-1"></div>
-        <div class="glow-2"></div>
+<header><div class="wrap top">
+  <div class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+  <h1>Monitoring Hub</h1>
+  <div class="r">
+    <span class="mut sm num clock" id="clock" style="font-weight:500;letter-spacing:0"></span>
+    <span class="live"><i class="dot wait" id="livedot"></i><span class="lw" id="livetext"></span></span>
+    <button class="icon-btn" id="lang"></button>
+    <button class="icon-btn" id="theme"></button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="notice" id="notice" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><p id="noticetext"></p></div>
+
+  <section class="card explore" id="explore">
+    <div class="tiles" role="tablist" id="tiles"></div>
+    <div class="plot">
+      <div class="ph"><div class="stats" id="stats"></div><div class="seg" id="range"></div></div>
+      <div class="chart" id="chart"></div>
     </div>
+  </section>
 
-    <div class="container">
-        <header>
-            <div class="logo-group">
-                <div class="logo">
-                    <i data-lucide="layout-grid"></i>
-                    <span class="text-gradient">aMonitoringHub.OS</span>
-                </div>
-                <div class="location-badge">
-                    <i data-lucide="map-pin" style="width: 12px;"></i>
-                    node clopotiva-01 / hunedoara / ro
-                </div>
-            </div>
-
-            <div class="header-actions">
-                <div class="terminal-clock" id="terminalClock" aria-label="Local time">--:--:-- EEST</div>
-                <div class="theme-control">
-                    <label for="themeSelect">palette</label>
-                    <select id="themeSelect" onchange="app.setTheme(this.value)" aria-label="Color theme">
-                        <option value="codex">Codex</option>
-                        <option value="grayscale">Grayscale</option>
-                        <option value="vt100">VT100</option>
-                        <option value="github-dark">GitHub Dark</option>
-                        <option value="github-light">GitHub Light</option>
-                        <option value="claude">Claude</option>
-                        <option value="vscode">VS Code</option>
-                        <option value="matrix">Matrix</option>
-                        <option value="dracula">Dracula</option>
-                        <option value="nord">Nord</option>
-                        <option value="solarized">Solarized</option>
-                        <option value="amber">Amber CRT</option>
-                        <option value="cyberpunk">Cyberpunk</option>
-                        <option value="synthwave">Synthwave</option>
-                        <option value="phosphor">Phosphor</option>
-                    </select>
-                </div>
-                <div class="status-pill" id="globalStatus">
-                    <div class="status-dot"></div>
-                    System Live
-                </div>
-            </div>
-        </header>
-
-        <nav class="command-strip" aria-label="Telemetry console sections">
-            <span class="command-active">01 / dashboard</span>
-            <span>02 / sensors</span>
-            <span>03 / energy</span>
-            <span>04 / incidents</span>
-            <span class="command-path">mode: realtime // stream: sse</span>
-        </nav>
-        <div class="system-banner" aria-label="System metadata">
-            <div>host <strong>monitoring-hub</strong></div>
-            <div>profile <strong id="activeThemeLabel">codex</strong></div>
-            <div>refresh <strong>live stream</strong></div>
-            <div>timezone <strong>europe/bucharest</strong></div>
+  <section class="card wide elecc">
+    <div class="hd"><div class="t"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><h2 data-t="meter"></h2></div><button class="more" data-open="meter"></button></div>
+    <div class="elec">
+      <div><p class="num big"><span id="meter">–</span><small>kWh</small></p><p class="mut" id="use"></p><p class="mut sm" id="readat"></p><div class="bars" id="bars"></div></div>
+      <div>
+        <div class="cam"><img id="photo" alt="" hidden><p class="mut" id="camtext"></p></div>
+        <div class="ctl">
+          <button class="btn" id="shoot"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span></span></button>
+          <label class="gain"><span data-t="gain"></span><input id="gain" type="range" min="0" max="31" value="1"><output id="gainv" for="gain">1</output></label>
+          <label class="sw"><input id="flash" type="checkbox"><span data-t="flash"></span></label>
         </div>
-
-        <main class="bento-grid">
-            <!-- Top Row: Temperature & Air Quality -->
-            <section class="bento-card card-hero" data-module="ENV.TEMP / 0x01" tabindex="0" id="tempCard" onclick="app.showHistory('temp')">
-                <div class="offline-watermark">Offline</div>
-                <div>
-                    <div class="card-label">
-                        <i data-lucide="thermometer"></i>
-                        Ambient Temperature
-                    </div>
-                    <div class="card-value" id="currentTemp">--°</div>
-                    <div class="card-subtext">
-                        Feels like comfort. 
-                        <span id="tempTrend" class="card-trend trend-up">
-                            <i data-lucide="arrow-up-right" style="width: 12px;"></i> 0.2°
-                        </span>
-                    </div>
-                </div>
-                <div class="chart-sparkline">
-                    <canvas id="tempSparkline"></canvas>
-                </div>
-                <div id="lastUpdate" class="text-mono" style="font-size: 0.65rem; color: var(--text-tertiary); margin-top: 1rem;">
-                    Updated --:--:--
-                </div>
-            </section>
-
-            <section class="bento-card card-tall" data-module="AIR.QUALITY / 0x02" tabindex="0" id="aqiCard" onclick="app.showHistory('co2')">
-                <div class="offline-watermark">Offline</div>
-                <div>
-                    <div class="card-label">
-                        <i data-lucide="wind"></i>
-                        Air Quality
-                    </div>
-                    <div style="display: flex; align-items: baseline; gap: 0.5rem;">
-                        <div class="card-value" id="currentAQI">--</div>
-                        <div id="airQualityStatus" style="font-weight: 700; font-size: 0.9rem; color: var(--accent-emerald);">Optimal</div>
-                    </div>
-
-                    <div class="meter-grid">
-                        <div class="meter-item">
-                            <div class="meter-item-label">CO₂</div>
-                            <div class="meter-item-value" id="currentCO2">--</div>
-                        </div>
-                        <div class="meter-item">
-                            <div class="meter-item-label">NH₃</div>
-                            <div class="meter-item-value" id="currentNH3">--</div>
-                        </div>
-                        <div class="meter-item">
-                            <div class="meter-item-label">Alc</div>
-                            <div class="meter-item-value" id="currentAlcohol">--</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-subtext" style="margin-top: 1rem;">
-                    Breathe easy. Indoor levels are healthy.
-                </div>
-                <div id="aqiLastUpdate" class="text-mono" style="font-size: 0.65rem; color: var(--text-tertiary); margin-top: 1rem;">
-                    Updated --:--:--
-                </div>
-            </section>
-
-            <!-- Middle Row: Humidity, Pressure, Weather, Status -->
-            <section class="bento-card" data-module="ENV.HUMID / 0x03" tabindex="0" id="humidityCard" onclick="app.showHistory('humidity')">
-                <div class="offline-watermark">Offline</div>
-                <div class="card-label">
-                    <i data-lucide="droplets"></i>
-                    Humidity
-                </div>
-                <div>
-                    <div class="card-value" id="currentHumidity">--%</div>
-                    <div class="card-subtext" id="humidityStatus">Perfectly balanced</div>
-                </div>
-                <div id="humidityLastUpdate" class="text-mono" style="font-size: 0.65rem; color: var(--text-tertiary); margin-top: 1rem;">
-                    Updated --:--:--
-                </div>
-            </section>
-
-            <section class="bento-card" data-module="ENV.PRESS / 0x04" tabindex="0" id="pressureCard" onclick="app.showHistory('pressure')">
-                <div class="offline-watermark">Offline</div>
-                <div class="card-label">
-                    <i data-lucide="gauge"></i>
-                    Atm. Pressure
-                </div>
-                <div>
-                    <div class="card-value text-mono" style="font-size: 1.5rem;" id="currentPressure">-- hPa</div>
-                    <div id="rainRisk" class="card-subtext" style="display: flex; align-items: center; gap: 0.4rem;">
-                        <i data-lucide="cloud-sun" style="width: 14px;"></i> Low rain risk
-                    </div>
-                </div>
-                <div id="pressureLastUpdate" class="text-mono" style="font-size: 0.65rem; color: var(--text-tertiary); margin-top: 1rem;">
-                    Updated --:--:--
-                </div>
-            </section>
-
-            <section class="bento-card" data-module="EXT.WEATHER / 0x05" tabindex="0" id="weatherCard" onclick="app.showHistory('weather')">
-                <div class="card-label">
-                    <i data-lucide="cloud-sun"></i>
-                    Current Weather
-                </div>
-                <div style="display: flex; align-items: center; gap: 1rem;">
-                    <div id="weatherIcon" style="font-size: 2.5rem;">🌤️</div>
-                    <div>
-                        <div class="card-value" id="weatherStatus" style="font-size: 1.25rem;">--</div>
-                        <div class="card-subtext" id="weatherDesc">Outside conditions</div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="bento-card" data-module="SYS.DEVICES / 0x06" tabindex="0" id="hardwareCard" onclick="app.showHistory('hardware')" style="cursor: pointer;">
-                <div class="card-label">
-                    <i data-lucide="cpu"></i>
-                    System Health
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem;">
-                        <span style="color: var(--text-secondary)">BM280</span>
-                        <span id="bm280Status" class="val-ok">Online</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem;">
-                        <span style="color: var(--text-secondary)">MQ135</span>
-                        <span id="mq135Status" class="val-ok">Online</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem;">
-                        <span style="color: var(--text-secondary)">ESP32-CAM</span>
-                        <span id="espStatus" class="val-ok">Active</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem;">
-                        <span style="color: var(--text-secondary)">Smart Plug</span>
-                        <span id="smartplugStatus" class="val-ok">Online</span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Smart Plug -->
-            <section class="bento-card card-wide" data-module="PWR.PLUG / 0x07" tabindex="0" id="smartplugCard" onclick="app.showHistory('smartplug')" style="cursor: pointer;">
-                <div class="offline-watermark">Offline</div>
-                <div class="card-label">
-                    <i data-lucide="plug-zap"></i>
-                    Smart Plug
-                </div>
-                <div>
-                    <div>
-                        <div class="card-value" id="plugWatts" style="font-size: 2.5rem;">-- W</div>
-                    </div>
-                    <div style="display: flex; gap: 2rem; margin-top: 0.5rem;">
-                        <div>
-                            <div style="font-size: 0.65rem; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.06em;">Voltage</div>
-                            <div id="plugVolts" class="text-mono" style="font-size: 0.9rem; color: var(--text-secondary);">-- V</div>
-                        </div>
-                        <div>
-                            <div style="font-size: 0.65rem; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.06em;">Current</div>
-                            <div id="plugAmps" class="text-mono" style="font-size: 0.9rem; color: var(--text-secondary);">-- A</div>
-                        </div>
-                    </div>
-                </div>
-                <div id="plugLastUpdate" class="text-mono" style="font-size: 0.65rem; color: var(--text-tertiary); margin-top: 1rem;">
-                    Updated --:--:--
-                </div>
-            </section>
-
-            <section class="bento-card card-wide" data-module="GRID.OUTAGES / 0x08" tabindex="0" id="outagesCard" onclick="app.showHistory('outages')" style="cursor: pointer;">
-                <div class="card-label">
-                    <i data-lucide="zap-off"></i>
-                    Power Outages
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-                    <div style="display: flex; align-items: baseline; gap: 0.5rem;">
-                        <div class="card-value" id="outagesCount" style="font-size: 1.5rem; line-height: 1;">--</div>
-                        <div id="outagesCountLabel" style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;">loading</div>
-                    </div>
-                    <div id="outagesWhen" style="font-size: 0.78rem; color: var(--text-primary); font-weight: 600; line-height: 1.25;"></div>
-                    <div id="outagesLocality" style="font-size: 0.7rem; color: var(--text-secondary);">Clopotiva, Hunedoara</div>
-                    <div id="outagesDetails" style="font-size: 0.65rem; color: var(--text-tertiary); line-height: 1.35; display: none;"></div>
-                    <div id="outagesLastCheck" style="font-size: 0.6rem; color: var(--text-tertiary); margin-top: auto; padding-top: 0.2rem;">Loading…</div>
-                </div>
-            </section>
-
-            <!-- Bottom Row: Electricity -->
-            <section class="bento-card card-full" data-module="PWR.METER + CAM / 0x09" tabindex="0" id="meterCard" onclick="app.showHistory('meter')">
-                <div class="offline-watermark">Offline</div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;" class="meter-layout">
-                    <!-- Left: Meter Info -->
-                    <div>
-                        <div class="card-label">
-                            <i data-lucide="zap"></i>
-                            Electricity Consumption
-                        </div>
-                        <div class="card-value" id="currentMeter">----</div>
-                        <div class="card-subtext">Total kWh recorded today</div>
-                        <div id="meterLastUpdate" class="text-mono" style="font-size: 0.65rem; color: var(--text-tertiary); margin-top: 1rem;">
-                            Updated --:--:--
-                        </div>
-                    </div>
-
-                    <!-- Right: Webcam -->
-                    <div style="display: flex; flex-direction: column; gap: 1rem;">
-                        <div id="webcamContainer" style="width: 300px; height: 117px; position: relative; border-radius: var(--radius-sm); overflow: hidden;">
-                            <img id="webcamImage" class="webcam-preview skeleton" src="" alt="Meter View" style="display: none;">
-                            <div id="webcamLoading" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.5);">
-                                <div class="spinner"></div>
-                            </div>
-                        </div>
-
-                        <!-- Controls (Only on Desktop, below canvas) -->
-                        <div class="meter-controls" style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem;" onclick="event.stopPropagation();">
-                            <!-- Gain Control -->
-                            <div style="display: flex; align-items: center; gap: 0.4rem; flex: 1;">
-                                <label style="color: var(--text-secondary); min-width: 40px;">Gain:</label>
-                                <input type="range" id="gainSlider" min="0" max="31" step="1" value="1"
-                                       style="flex: 1; cursor: pointer;" onchange="app.updateGain(this.value)" onclick="event.stopPropagation();">
-                                <span id="gainValue" style="color: var(--text-tertiary); min-width: 25px; text-align: right;">1</span>
-                            </div>
-
-                            <!-- Flash Toggle -->
-                            <label style="display: flex; align-items: center; gap: 0.3rem; color: var(--text-secondary); font-size: 0.75rem; cursor: pointer;">
-                                <input type="checkbox" id="flashToggle" onchange="app.updateFlash(this.checked)" style="cursor: pointer;" onclick="event.stopPropagation();">
-                                <i data-lucide="zap" style="width: 13px;"></i> Flash
-                            </label>
-
-                            <!-- Snapshot Icon Only -->
-                            <button class="btn-glass" onclick="event.stopPropagation(); app.captureSnapshot()" style="padding: 0.3rem 0.5rem; display: flex; align-items: center; justify-content: center;">
-                                <i data-lucide="camera" style="width: 13px;"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <footer style="margin-top: 4rem; text-align: center; color: var(--text-tertiary); font-size: 0.75rem;">
-            <p>telemetry stream active // aMonitoringHub.OS v2.6 // click any module for history</p>
-        </footer>
+      </div>
     </div>
-
-    <!-- History Modal -->
-    <div id="historyModal" class="overlay">
-        <div class="modal">
-            <div class="modal-header">
-                <div class="logo-group">
-                    <h2 id="modalTitle">Metric History</h2>
-                    <div class="location-badge">Historical Data Analytics</div>
-                </div>
-                <button class="close-btn" onclick="app.closeModal()">
-                    <i data-lucide="x"></i>
-                </button>
-            </div>
-            
-            <div id="chartSpinner" style="display:none; position:absolute; inset:0; top:5.5rem; border-radius:var(--radius-lg); background:rgba(10,14,23,0.7); backdrop-filter:blur(4px); align-items:center; justify-content:center; z-index:20; flex-direction:column; gap:0.75rem;">
-                <div style="width:36px;height:36px;border:3px solid rgba(255,255,255,0.07);border-top-color:#38BDF8;border-radius:50%;animation:spin 0.7s linear infinite;"></div>
-                <span style="font-size:0.75rem;color:var(--text-tertiary);">Loading…</span>
-            </div>
-
-            <div style="height: 400px; width: 100%;">
-                <canvas id="modalChart"></canvas>
-            </div>
-            
-            <div style="margin-top: 2rem; display: flex; gap: 0.5rem;">
-                <button id="periodBtn-day" class="btn-glass" onclick="app.updatePeriod('day')" title="Last 24 hours" style="flex:1; justify-content:center;">
-                    <i data-lucide="clock" style="width: 14px;"></i> 24h
-                </button>
-                <button id="periodBtn-week" class="btn-glass" onclick="app.updatePeriod('week')" title="Last 7 days" style="flex:1; justify-content:center;">
-                    <i data-lucide="calendar" style="width: 14px;"></i> 7d
-                </button>
-                <button id="periodBtn-month" class="btn-glass" onclick="app.updatePeriod('month')" title="Current month" style="flex:1; justify-content:center;">
-                    <i data-lucide="calendar-days" style="width: 14px;"></i> 1m
-                </button>
-                <button id="periodBtn-year" class="btn-glass" onclick="app.updatePeriod('year')" title="Current year" style="flex:1; justify-content:center;">
-                    <i data-lucide="calendar-range" style="width: 14px;"></i> 1y
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // --- TUI Theme + Interaction Layer ---
-        const TUI_THEMES = new Set([
-            'codex', 'grayscale', 'vt100', 'github-dark', 'github-light',
-            'claude', 'vscode', 'matrix', 'dracula', 'nord', 'solarized',
-            'amber', 'cyberpunk', 'synthwave', 'phosphor'
-        ]);
-
-        function uiColor(variable) {
-            return getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
-        }
-
-        function withAlpha(color, alpha) {
-            const hex = color.replace('#', '');
-            if (/^[0-9a-f]{3}$/i.test(hex)) {
-                const full = hex.split('').map(char => char + char).join('');
-                return `rgba(${parseInt(full.slice(0,2),16)},${parseInt(full.slice(2,4),16)},${parseInt(full.slice(4,6),16)},${alpha})`;
-            }
-            if (/^[0-9a-f]{6}$/i.test(hex)) {
-                return `rgba(${parseInt(hex.slice(0,2),16)},${parseInt(hex.slice(2,4),16)},${parseInt(hex.slice(4,6),16)},${alpha})`;
-            }
-            return color;
-        }
-
-        function applyTheme(theme, persist = true) {
-            const safeTheme = TUI_THEMES.has(theme) ? theme : 'codex';
-            document.documentElement.dataset.theme = safeTheme;
-            const select = document.getElementById('themeSelect');
-            const label = document.getElementById('activeThemeLabel');
-            if (select) select.value = safeTheme;
-            if (label) label.textContent = safeTheme;
-            const meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.content = uiColor('--bg-page');
-            if (window.Chart) {
-                Chart.defaults.color = uiColor('--text-tertiary');
-                Chart.defaults.borderColor = uiColor('--border');
-                Chart.defaults.font.family = 'Geist Mono, monospace';
-            }
-            if (persist) {
-                try { localStorage.setItem('monitoringhub-theme', safeTheme); } catch (_) {}
-            }
-            return safeTheme;
-        }
-
-        function initTUI() {
-            let savedTheme = 'codex';
-            try { savedTheme = localStorage.getItem('monitoringhub-theme') || 'codex'; } catch (_) {}
-            applyTheme(savedTheme, false);
-
-            const clock = document.getElementById('terminalClock');
-            const updateClock = () => {
-                if (!clock) return;
-                const time = new Intl.DateTimeFormat('en-GB', {
-                    timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit',
-                    second: '2-digit', hour12: false
-                }).format(new Date());
-                clock.textContent = time + ' EEST';
-            };
-            updateClock();
-            setInterval(updateClock, 1000);
-
-            document.querySelectorAll('.bento-card[onclick]').forEach(card => {
-                card.setAttribute('role', 'button');
-                card.setAttribute('aria-label', 'Open ' + (card.dataset.module || 'module') + ' history');
-                card.addEventListener('keydown', event => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        card.click();
-                    }
-                });
-            });
-        }
-
-        // --- Core Application Module ---
-        const app = (function() {
-            let state = {
-                currentData: {
-                    temperature: null,
-                    humidity: null,
-                    pressure: null,
-                    aqi: null,
-                    co2: null,
-                    nh3: null,
-                    alcohol: null,
-                    meter: null,
-                    weather: null,
-                    plug: { watts: null, volts: null, amps: null, online: false },
-                    sparklineHistory: [],
-                    timestamps: {
-                        temperature: null,
-                        humidity: null,
-                        pressure: null,
-                        aqi: null,
-                        meter: null,
-                        esp: null,
-                        plug: null
-                    }
-                },
-                charts: {
-                    tempSparkline: null,
-                    modalChart: null
-                },
-                eventSource: null,
-                currentMetric: 'temp',
-                currentPeriod: 'day',
-                cameraSettings: {
-                    gain: 1,
-                    flash: false
-                },
-                lastCameraSuccess: null
-            };
-
-            const BUCHAREST_FMT = new Intl.DateTimeFormat('ro-RO', { 
-                timeZone: 'Europe/Bucharest', 
-                hour: '2-digit', 
-                minute: '2-digit', 
-                second: '2-digit' 
-            });
-
-            const FULL_FMT = new Intl.DateTimeFormat('ro-RO', {
-                timeZone: 'Europe/Bucharest',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false
-            });
-
-            const FULL_DATETIME_FMT = new Intl.DateTimeFormat('en-GB', {
-                timeZone: 'Europe/Bucharest',
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false
-            });
-
-            // Initialize Lucide Icons
-            lucide.createIcons();
-
-            // --- UI Updates ---
-            function updateDisplay() {
-                const data = state.currentData;
-                const ts = data.timestamps;
-                
-                if (data.temperature !== null) {
-                    document.getElementById('currentTemp').textContent = `${data.temperature.toFixed(1)}°`;
-                    const timeStr = ts.temperature ? FULL_FMT.format(new Date(ts.temperature)) : BUCHAREST_FMT.format(new Date());
-                    document.getElementById('lastUpdate').textContent = `Updated ${timeStr}`;
-                    updateSeverity('currentTemp', data.temperature, 'temp');
-                    
-                    // Dynamic Temp Subtext
-                    const tempSub = document.querySelector('#tempCard .card-subtext');
-                    if (data.temperature < 18) tempSub.firstChild.textContent = 'A bit chilly. ';
-                    else if (data.temperature > 26) tempSub.firstChild.textContent = 'Getting warm. ';
-                    else tempSub.firstChild.textContent = 'Perfectly comfortable. ';
-                }
-                
-                if (data.humidity !== null) {
-                    document.getElementById('currentHumidity').textContent = `${data.humidity.toFixed(1)}%`;
-                    const timeStr = ts.humidity ? FULL_FMT.format(new Date(ts.humidity)) : BUCHAREST_FMT.format(new Date());
-                    document.getElementById('humidityLastUpdate').textContent = `Updated ${timeStr}`;
-                    updateSeverity('currentHumidity', data.humidity, 'humidity');
-                    
-                    // ... (rest of humidity logic)
-                    const humStatus = document.getElementById('humidityStatus');
-                    if (data.humidity < 30) humStatus.textContent = 'Air is quite dry';
-                    else if (data.humidity > 60) humStatus.textContent = 'High moisture levels';
-                    else humStatus.textContent = 'Perfectly balanced';
-                }
-                
-                if (data.pressure !== null) {
-                    document.getElementById('currentPressure').textContent = `${data.pressure.toFixed(1)} hPa`;
-                    const timeStr = ts.pressure ? FULL_FMT.format(new Date(ts.pressure)) : BUCHAREST_FMT.format(new Date());
-                    document.getElementById('pressureLastUpdate').textContent = `Updated ${timeStr}`;
-                    
-                    // ... (rest of pressure logic)
-                    const rainRisk = document.getElementById('rainRisk');
-                    if (data.pressure < 935) {
-                        rainRisk.innerHTML = '<i data-lucide="cloud-rain" style="width: 14px;"></i> High rain risk';
-                        rainRisk.style.color = 'var(--accent-rose)';
-                    } else if (data.pressure < 950) {
-                        rainRisk.innerHTML = '<i data-lucide="cloud" style="width: 14px;"></i> Variable mountain weather';
-                        rainRisk.style.color = 'var(--accent-amber)';
-                    } else {
-                        rainRisk.innerHTML = '<i data-lucide="sun" style="width: 14px;"></i> Stable Alpine Air';
-                        rainRisk.style.color = 'var(--accent-emerald)';
-                    }
-                    lucide.createIcons(); 
-                }
-                
-                if (data.aqi !== null) {
-                    document.getElementById('currentAQI').textContent = data.aqi;
-                    updateSeverity('currentAQI', data.aqi, 'aqi');
-                    const timeStr = ts.aqi ? FULL_FMT.format(new Date(ts.aqi)) : BUCHAREST_FMT.format(new Date());
-                    document.getElementById('aqiLastUpdate').textContent = `Updated ${timeStr}`;
-
-                    const aqStatus = document.getElementById('airQualityStatus');
-                    const aqSub = document.querySelector('#aqiCard .card-subtext');
-                    // MQ135 returns a 1-5 index: 1=Excellent, 2=Good, 3=Fair, 4=Poor, 5=Bad
-                    if (data.aqi <= 1) {
-                        aqStatus.textContent = 'Pristine';
-                        aqStatus.style.color = 'var(--accent-emerald)';
-                        aqSub.textContent = 'Pure mountain air. Exceptional quality.';
-                    } else if (data.aqi <= 2) {
-                        aqStatus.textContent = 'Good';
-                        aqStatus.style.color = 'var(--accent-emerald)';
-                        aqSub.textContent = 'Healthy mountain environment.';
-                    } else if (data.aqi <= 3) {
-                        aqStatus.textContent = 'Fair';
-                        aqStatus.style.color = 'var(--accent-amber)';
-                        aqSub.textContent = 'Moderate air quality. Consider ventilation.';
-                    } else if (data.aqi <= 4) {
-                        aqStatus.textContent = 'Poor';
-                        aqStatus.style.color = 'var(--accent-rose)';
-                        aqSub.textContent = 'Poor air quality. Ventilate now.';
-                    } else {
-                        aqStatus.textContent = 'Hazardous';
-                        aqStatus.style.color = 'var(--accent-rose)';
-                        aqSub.textContent = 'Hazardous air. Ventilate immediately.';
-                    }
-                }
-                
-                if (data.co2 !== null) {
-                    document.getElementById('currentCO2').textContent = data.co2.toFixed(0);
-                    updateSeverity('currentCO2', data.co2, 'co2');
-                }
-                if (data.nh3 !== null) {
-                    document.getElementById('currentNH3').textContent = data.nh3.toFixed(1);
-                    updateSeverity('currentNH3', data.nh3, 'nh3');
-                }
-                if (data.alcohol !== null) {
-                    document.getElementById('currentAlcohol').textContent = data.alcohol.toFixed(1);
-                    updateSeverity('currentAlcohol', data.alcohol, 'alcohol');
-                }
-                
-                if (data.meter !== null) {
-                    document.getElementById('currentMeter').textContent = data.meter;
-                    const timeStr = ts.meter ? FULL_DATETIME_FMT.format(new Date(ts.meter)) : FULL_DATETIME_FMT.format(new Date());
-                    document.getElementById('meterLastUpdate').textContent = `Updated ${timeStr}`;
-                }
-
-                if (data.plug && data.plug.watts !== null) {
-                    document.getElementById('plugWatts').textContent = `${data.plug.watts.toFixed(1)} W`;
-                    document.getElementById('plugVolts').textContent = `${(data.plug.volts || 0).toFixed(1)} V`;
-                    document.getElementById('plugAmps').textContent = `${(data.plug.amps || 0).toFixed(3)} A`;
-                }
-
-                if (data.weather) {
-                    const icons = {
-                        'Clear': '☀️',
-                        'Clouds': '⛅',
-                        'CloudsHeavy': '☁️',
-                        'Rain': '🌧️',
-                        'Drizzle': '🌦️',
-                        'Thunderstorm': '⛈️',
-                        'Snow': '❄️',
-                        'Sleet': '🧊',
-                        'Fog': '🌫️'
-                    };
-                    const displayNames = {
-                        'Clear': 'Clear Sky',
-                        'Clouds': 'Partly Cloudy',
-                        'CloudsHeavy': 'Cloudy',
-                        'Rain': 'Rainy',
-                        'Drizzle': 'Drizzle',
-                        'Thunderstorm': 'Thunderstorm',
-                        'Snow': 'Snowy',
-                        'Sleet': 'Sleet',
-                        'Fog': 'Foggy'
-                    };
-                    document.getElementById('weatherIcon').textContent = icons[data.weather.condition] || '🌤️';
-                    document.getElementById('weatherStatus').textContent = displayNames[data.weather.condition] || data.weather.condition;
-                    document.getElementById('weatherDesc').textContent = '';
-                }
-            }
-
-            function updateSeverity(id, val, type) {
-                const el = document.getElementById(id);
-                if (!el) return;
-                el.classList.remove('val-ok', 'val-warn', 'val-bad');
-                
-                if (type === 'temp') {
-                    if (val < 10 || val > 35) el.classList.add('val-bad');
-                    else if (val < 18 || val > 27) el.classList.add('val-warn');
-                    else el.classList.add('val-ok');
-                } else if (type === 'humidity') {
-                    if (val < 20 || val > 70) el.classList.add('val-bad');
-                    else if (val < 30 || val > 60) el.classList.add('val-warn');
-                    else el.classList.add('val-ok');
-                } else if (type === 'co2') {
-                    // ASHRAE: <600 fresh, 600-1000 acceptable, >1000 poor, >1500 bad
-                    if (val > 1500) el.classList.add('val-bad');
-                    else if (val > 600) el.classList.add('val-warn');
-                    else el.classList.add('val-ok');
-                } else if (type === 'nh3') {
-                    // MQ135 NH3 baseline ~350ppm equivalent; flag spikes above 2x/3x baseline
-                    if (val > 1000) el.classList.add('val-bad');
-                    else if (val > 600) el.classList.add('val-warn');
-                    else el.classList.add('val-ok');
-                } else if (type === 'alcohol') {
-                    // MQ135 alcohol baseline ~320ppm equivalent; flag spikes
-                    if (val > 1000) el.classList.add('val-bad');
-                    else if (val > 600) el.classList.add('val-warn');
-                    else el.classList.add('val-ok');
-                } else if (type === 'aqi') {
-                    // 1-5 index: 1-2 ok, 3 warn, 4-5 bad
-                    if (val >= 4) el.classList.add('val-bad');
-                    else if (val >= 3) el.classList.add('val-warn');
-                    else el.classList.add('val-ok');
-                }
-            }
-
-            // --- SSE Integration ---
-            function connectSSE() {
-                if (state.eventSource) state.eventSource.close();
-                
-                state.eventSource = new EventSource('/events');
-                
-                state.eventSource.onmessage = (event) => {
-                    const msg = JSON.parse(event.data);
-                    const d = msg.data;
-                    
-                    switch(msg.type) {
-                        case 'temperature_update':
-                            state.currentData.temperature = d.temperature_c;
-                            state.currentData.timestamps.temperature = d.timestamp_iso;
-                            updateDisplay();
-                            break;
-                        case 'humidity_update':
-                            state.currentData.humidity = d.humidity_percent;
-                            state.currentData.timestamps.humidity = d.timestamp_iso;
-                            updateDisplay();
-                            break;
-                        case 'pressure_update':
-                            state.currentData.pressure = d.pressure_hpa;
-                            state.currentData.timestamps.pressure = d.timestamp_iso;
-                            updateDisplay();
-                            break;
-                        case 'air_quality_update':
-                            state.currentData.aqi = d.aqi;
-                            state.currentData.co2 = d.co2_ppm;
-                            state.currentData.nh3 = d.nh3_ppm;
-                            state.currentData.alcohol = d.alcohol_ppm;
-                            state.currentData.timestamps.aqi = d.timestamp_iso;
-                            updateDisplay();
-                            break;
-                        case 'sensor_status':
-                            updateSensorStatus(d);
-                            break;
-                        case 'smartplug_update':
-                            state.currentData.plug = { watts: d.power_w, volts: d.voltage_v, amps: d.current_a, online: true };
-                            state.currentData.timestamps.plug = d.timestamp_iso;
-                            updateDisplay();
-                            break;
-                    }
-                };
-                
-                state.eventSource.onerror = () => {
-                    document.getElementById('globalStatus').innerHTML = '<div class="status-dot" style="background: var(--accent-rose); box-shadow: 0 0 10px var(--accent-rose);"></div> Offline';
-                    document.getElementById('globalStatus').style.color = 'var(--accent-rose)';
-                    document.getElementById('globalStatus').style.background = 'rgba(244, 63, 94, 0.1)';
-                    setTimeout(connectSSE, 5000);
-                };
-            }
-
-            function updateSensorStatus(status) {
-                const bm = document.getElementById('bm280Status');
-                const mq = document.getElementById('mq135Status');
-                const esp = document.getElementById('espStatus');
-
-                // Humidity is sourced from OpenWeatherMap, so we don't disable it with BM280
-                const bmCards = [document.getElementById('tempCard'), document.getElementById('pressureCard')];
-                const mqCards = [document.getElementById('aqiCard')];
-                const espCards = [document.getElementById('meterCard')];
-
-                if (status.bm280) {
-                    const isOnline = status.bm280.status === 'online';
-                    bm.textContent = status.bm280.status.charAt(0).toUpperCase() + status.bm280.status.slice(1);
-                    bm.className = isOnline ? 'val-ok' : 'val-bad';
-                    bmCards.forEach(card => card && card.classList.toggle('sensor-offline', !isOnline));
-                }
-                if (status.mq135) {
-                    const isOnline = status.mq135.status === 'online';
-                    mq.textContent = status.mq135.status.charAt(0).toUpperCase() + status.mq135.status.slice(1);
-                    mq.className = isOnline ? 'val-ok' : 'val-bad';
-                    mqCards.forEach(card => card && card.classList.toggle('sensor-offline', !isOnline));
-                }
-                if (status.esp32cam && esp) {
-                    const s = status.esp32cam.status;  // 'online' | 'not ready' | 'stale' | 'offline'
-                    const isOnline = s === 'online';
-                    const label = { 'online': 'Active', 'not ready': 'Not Ready', 'stale': 'Stale', 'offline': 'Offline' }[s] || s;
-                    esp.textContent = label;
-                    esp.className = isOnline ? 'val-ok' : 'val-bad';
-                    espCards.forEach(card => card && card.classList.toggle('sensor-offline', !isOnline));
-                }
-                if (status.smartplug) {
-                    const sp = status.smartplug;
-                    const isOnline = sp.status === 'online';
-                    const isStale = sp.status === 'stale';
-
-                    // System health badge
-                    const plugStatusEl = document.getElementById('smartplugStatus');
-                    if (plugStatusEl) {
-                        plugStatusEl.textContent = isOnline ? 'Online' : (isStale ? 'Stale' : 'Offline');
-                        plugStatusEl.className = isOnline ? 'val-ok' : 'val-bad';
-                    }
-
-                    // Card offline overlay
-                    const plugCard = document.getElementById('smartplugCard');
-                    if (plugCard) plugCard.classList.toggle('sensor-offline', !isOnline && !isStale);
-
-                    // Update card values directly — sensor_status fires every second so this is always fresh
-                    if (sp.watts !== null && sp.watts !== undefined) {
-                        document.getElementById('plugWatts').textContent = `${sp.watts.toFixed(1)} W`;
-                        document.getElementById('plugVolts').textContent = `${(sp.volts || 0).toFixed(1)} V`;
-                        document.getElementById('plugAmps').textContent = `${(sp.amps || 0).toFixed(3)} A`;
-                        state.currentData.plug = { watts: sp.watts, volts: sp.volts, amps: sp.amps, online: isOnline };
-                    }
-                    if (sp.polled_at) {
-                        const timeStr = FULL_FMT.format(new Date(sp.polled_at * 1000));
-                        document.getElementById('plugLastUpdate').textContent = `Updated ${timeStr}`;
-                        state.currentData.timestamps.plug = new Date(sp.polled_at * 1000).toISOString();
-                    }
-                }
-            }
-
-            // --- GraphQL Data Fetching ---
-            async function gql(query) {
-                const res = await fetch('/graphql', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query })
-                });
-                return await res.json();
-            }
-
-            async function fetchInitialData() {
-                try {
-                    const res = await gql(`{
-                        currentTemperature { temperatureC timestamp }
-                        currentHumidity { humidityPercent timestamp }
-                        currentPressure { pressureHpa timestamp }
-                        currentWeather { condition description temperatureC humidityPercent pressureHpa seaLevelPressureHpa dewPointC timestamp }
-                        currentAirQuality { aqi co2Ppm nh3Ppm alcoholPpm status timestamp }
-                        currentMeterReading { meterValue timestamp }
-                        currentSmartPlug { currentWatts currentVolts currentAmps online polledAt }
-                        temperatureHistory(limit: 20) { temperatureC timestampUnix }
-                        health { 
-                            bm280Status { secondsSinceLastReading connected }
-                            mq135Status { secondsSinceLastReading connected }
-                        }
-                    }`);
-                    
-                    const d = res.data;
-                    const ts = state.currentData.timestamps;
-
-                    if (d.currentTemperature) {
-                        state.currentData.temperature = d.currentTemperature.temperatureC;
-                        ts.temperature = d.currentTemperature.timestamp;
-                    }
-                    if (d.currentHumidity) {
-                        state.currentData.humidity = d.currentHumidity.humidityPercent;
-                        ts.humidity = d.currentHumidity.timestamp;
-                    }
-                    if (d.currentPressure) {
-                        state.currentData.pressure = d.currentPressure.pressureHpa;
-                        ts.pressure = d.currentPressure.timestamp;
-                    }
-                    if (d.currentWeather) {
-                        state.currentData.weather = {
-                            condition: d.currentWeather.condition,
-                            description: d.currentWeather.description,
-                            dewPoint: d.currentWeather.dewPointC,
-                            seaLevelPressure: d.currentWeather.seaLevelPressureHpa
-                        };
-                    }
-                    if (d.currentAirQuality) {
-                        state.currentData.aqi = d.currentAirQuality.aqi;
-                        state.currentData.co2 = d.currentAirQuality.co2Ppm;
-                        state.currentData.nh3 = d.currentAirQuality.nh3Ppm;
-                        state.currentData.alcohol = d.currentAirQuality.alcoholPpm;
-                        ts.aqi = d.currentAirQuality.timestamp;
-                    }
-                    if (d.currentMeterReading) {
-                        state.currentData.meter = d.currentMeterReading.meterValue;
-                        ts.meter = d.currentMeterReading.timestamp;
-                    }
-                    if (d.currentSmartPlug && d.currentSmartPlug.currentWatts !== null) {
-                        state.currentData.plug = {
-                            watts: d.currentSmartPlug.currentWatts,
-                            volts: d.currentSmartPlug.currentVolts,
-                            amps: d.currentSmartPlug.currentAmps,
-                            online: d.currentSmartPlug.online
-                        };
-                    }
-
-                    if (d.health) {
-                        updateSensorStatus({
-                            bm280: {
-                                status: d.health.bm280Status.connected,
-                                seconds_since_reading: d.health.bm280Status.secondsSinceLastReading
-                            },
-                            mq135: {
-                                status: d.health.mq135Status.connected,
-                                seconds_since_reading: d.health.mq135Status.secondsSinceLastReading
-                            }
-                        });
-                    }
-
-                    if (d.temperatureHistory) {
-                        state.currentData.sparklineHistory = d.temperatureHistory.sort((a,b) => a.timestampUnix - b.timestampUnix);
-                        renderSparkline(state.currentData.sparklineHistory);
-                    }
-                    
-                    updateDisplay();
-                } catch (e) { console.error('Initial fetch failed', e); }
-            }
-
-            function renderSparkline(data) {
-                const ctx = document.getElementById('tempSparkline').getContext('2d');
-                if (state.charts.tempSparkline) state.charts.tempSparkline.destroy();
-
-                state.charts.tempSparkline = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: data.map(d => d.timestampUnix),
-                        datasets: [{
-                            data: data.map(d => d.temperatureC),
-                            borderColor: withAlpha(uiColor('--accent-blue'), 0.55),
-                            borderWidth: 2,
-                            fill: true,
-                            backgroundColor: (context) => {
-                                const chart = context.chart;
-                                const {ctx, chartArea} = chart;
-                                if (!chartArea) return null;
-                                const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
-                                gradient.addColorStop(0, 'transparent');
-                                gradient.addColorStop(1, withAlpha(uiColor('--accent-blue'), 0.14));
-                                return gradient;
-                            },
-                            tension: 0.4,
-                            pointRadius: 0
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false }, tooltip: { enabled: false } },
-                        scales: {
-                            x: { display: false },
-                            y: { display: false, suggestedMin: Math.min(...data.map(d => d.temperatureC)) - 1 }
-                        }
-                    }
-                });
-            }
-
-            // --- Webcam Logic ---
-            async function captureSnapshot(resolution = null) {
-                const meterCard = document.getElementById('meterCard');
-                if (meterCard.classList.contains('sensor-offline')) return;
-
-                const img = document.getElementById('webcamImage');
-                const loader = document.getElementById('webcamLoading');
-
-                loader.style.display = 'flex';
-                img.style.display = 'none';
-
-                try {
-                    const payload = {
-                        gain: state.cameraSettings.gain,
-                        flash: state.cameraSettings.flash
-                    };
-                    if (resolution) {
-                        payload.resolution = resolution;
-                    }
-                    const res = await fetch('/webcam/capture', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload),
-                        timeout: 30000
-                    });
-                    const data = await res.json();
-                    if (data.success && data.image) {
-                        img.src = data.image;
-                        img.style.display = 'block';
-                        img.classList.remove('skeleton');
-                        state.currentData.timestamps.esp = data.timestamp;
-                        document.getElementById('espStatus').textContent = 'Active';
-                        document.getElementById('espStatus').className = 'val-ok';
-                        meterCard.classList.remove('sensor-offline');
-                        state.lastCameraSuccess = Date.now();
-                    } else {
-                        throw new Error('Capture failed');
-                    }
-                } catch (e) {
-                    console.error('Webcam capture failed', e);
-                    const timeSinceLastSuccess = state.lastCameraSuccess ? (Date.now() - state.lastCameraSuccess) / 1000 : 0;
-                    if (timeSinceLastSuccess >= 30) {
-                        document.getElementById('espStatus').textContent = 'Not Connected';
-                        document.getElementById('espStatus').className = 'val-bad';
-                        meterCard.classList.add('sensor-offline');
-                    }
-                } finally {
-                    loader.style.display = 'none';
-                }
-            }
-
-            // --- Modal & History ---
-            function showHistory(metric) {
-                const cardMap = { temp: 'tempCard', humidity: 'humidityCard', pressure: 'pressureCard', co2: 'aqiCard', meter: 'meterCard', weather: 'weatherCard', hardware: 'hardwareCard', outages: 'outagesCard', smartplug: 'smartplugCard' };
-                const card = document.getElementById(cardMap[metric]);
-                if (card && card.classList.contains('sensor-offline') && metric !== 'hardware' && metric !== 'outages') return;
-
-                state.currentMetric = metric;
-                const modal = document.getElementById('historyModal');
-                const title = document.getElementById('modalTitle');
-
-                const titles = {
-                    temp: 'Temperature History',
-                    humidity: 'Humidity Levels',
-                    pressure: 'Barometric Pressure',
-                    co2: 'Air Quality Trends',
-                    meter: 'Power Consumption',
-                    weather: 'Weather Condition History',
-                    hardware: 'System Health',
-                    outages: 'Power Outages — Clopotiva',
-                    smartplug: 'Smart Plug — Power History'
-                };
-                
-                title.textContent = titles[metric] || 'Metric History';
-                modal.style.display = 'flex';
-                syncPeriodButtons();
-                gsap.fromTo('.modal', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power2.out' });
-
-                updateModalChart();
-            }
-
-            function closeModal() {
-                gsap.to('.modal', { y: 20, opacity: 0, duration: 0.3, onComplete: () => {
-                    document.getElementById('historyModal').style.display = 'none';
-                }});
-            }
-
-            function syncPeriodButtons() {
-                const p = state.currentPeriod;
-                ['day','week','month','year'].forEach(key => {
-                    const btn = document.getElementById('periodBtn-' + key);
-                    if (btn) btn.classList.toggle('btn-glass-active', key === p);
-                });
-            }
-
-            function fmtMonitored(minutes) {
-                if (!minutes) return '0 min';
-                const d = Math.floor(minutes / 1440);
-                const h = Math.floor((minutes % 1440) / 60);
-                const m = minutes % 60;
-                if (d > 0 && h > 0) return `${d}d ${h}h`;
-                if (d > 0)          return `${d}d`;
-                if (h > 0 && m > 0) return `${h}h ${m}m`;
-                if (h > 0)          return `${h}h`;
-                return `${m} min`;
-            }
-
-            async function updateModalChart() {
-                const metric = state.currentMetric;
-                const period = state.currentPeriod;
-
-                const spinner = document.getElementById('chartSpinner');
-                if (spinner) spinner.style.display = 'flex';
-
-                const rangeMap = { 'day': 'day', 'week': 'week', 'month': 'month', 'year': 'year' };
-                const range = rangeMap[period] || 'day';
-
-                const subtitle = document.querySelector('.modal-header .location-badge');
-                const periodLabels = { 'day': 'Last 24 Hours', 'week': 'Last 7 Days', 'month': 'Last 30 Days', 'year': 'Last 365 Days' };
-                if (subtitle) subtitle.textContent = periodLabels[period] || 'Historical Data Analytics';
-
-                try {
-                    if (metric === 'hardware') {
-                        const hoursMap = { 'day': 24, 'week': 168, 'month': 720, 'year': 8760 };
-                        const hours = hoursMap[period] || 24;
-                        const res = await gql(`{
-                            systemHealthHistory(hoursBack: ${hours}) { timestampUnix bm280Up mq135Up esp32camUp }
-                            uptimeStats(hoursBack: ${hours}) { bm280UptimePercent mq135UptimePercent esp32camUptimePercent totalUptimePercent totalMinutes }
-                            downtimeEvents(hoursBack: ${hours}) { sensor startTime endTime durationSeconds }
-                        }`);
-                        renderHardwareHistory(res.data, period);
-                        return;
-                    }
-
-                    if (metric === 'outages') {
-                        const res = await gql(`{
-                            currentPowerOutages {
-                                outageCode source causeType locality county startTime endTime startTimeStr expectedEnd details
-                                numAffected firstSeen lastSeen isActive resolvedAt
-                            }
-                            upcomingPowerOutages(daysAhead: 28) {
-                                outageCode source causeType locality county startTime endTime startTimeStr expectedEnd details
-                                numAffected firstSeen lastSeen isActive
-                            }
-                            powerOutageHistory(limit: 100) {
-                                outageCode source causeType locality county startTime endTime startTimeStr expectedEnd details
-                                numAffected firstSeen lastSeen isActive resolvedAt
-                            }
-                            powerOutagesSummary { activeCount accidentalCount plannedCount upcomingCount totalAffected lastCheck lastPdfCheck targetLocality targetCounty }
-                        }`);
-                        renderOutagesHistory(res.data);
-                        return;
-                    }
-
-                    let query = '';
-                    let dataField = '';
-                    if (metric === 'temp')     { query = `{ temperatureHistory(range: "${range}", limit: 1000) { temperatureC timestampUnix } }`; dataField = 'temperatureHistory'; }
-                    else if (metric === 'humidity') { query = `{ humidityHistory(range: "${range}", limit: 1000) { humidityPercent timestampUnix } }`; dataField = 'humidityHistory'; }
-                    else if (metric === 'pressure') { query = `{ pressureHistory(range: "${range}", limit: 1000) { pressureHpa timestampUnix } }`; dataField = 'pressureHistory'; }
-                    else if (metric === 'co2')  { query = `{ airQualityHistory(range: "${range}", limit: 1000) { co2Ppm nh3Ppm alcoholPpm aqi timestampUnix } }`; dataField = 'airQualityHistory'; }
-                    else if (metric === 'meter') { query = `{ meterHistory(range: "${range}", limit: 1000) { meterValue timestampUnix } }`; dataField = 'meterHistory'; }
-                    else if (metric === 'weather') { query = `{ weatherHistory(limit: 1000) { condition description timestampUnix } }`; dataField = 'weatherHistory'; }
-                    else if (metric === 'smartplug') { query = `{ smartPlugHistory(range: "${range}", limit: 1000) { powerW voltageV currentA timestampUnix } }`; dataField = 'smartPlugHistory'; }
-
-                    const res = await gql(query);
-                    const history = res.data[dataField].sort((a, b) => a.timestampUnix - b.timestampUnix);
-                    renderChart(history, metric, period);
-                } catch (e) {
-                    console.error('Chart load failed', e);
-                } finally {
-                    if (spinner) spinner.style.display = 'none';
-                }
-            }
-
-            function renderHardwareHistory(data, period) {
-                const stats  = data.uptimeStats || {};
-                const events = data.downtimeEvents || [];
-                const beats  = (data.systemHealthHistory || []).sort((a, b) => a.timestampUnix - b.timestampUnix);
-
-                // Hide the normal 400px chart wrapper; we take over the space ourselves
-                const chartEl = document.getElementById('modalChart');
-                if (state.charts.modalChart) { state.charts.modalChart.destroy(); state.charts.modalChart = null; }
-                const chartWrapper = chartEl.parentElement; // the 400px div
-                chartWrapper.style.display = 'none';
-
-                let container = document.getElementById('hardwareHistoryContainer');
-                // remember active tab before wiping innerHTML
-                const prevPanel = document.getElementById('hwPanelIncidents');
-                const activeTab = prevPanel && prevPanel.style.display !== 'none' ? 'incidents' : 'overview';
-                if (!container) {
-                    container = document.createElement('div');
-                    container.id = 'hardwareHistoryContainer';
-                    // insert as sibling BEFORE the 400px wrapper, inside .modal
-                    chartWrapper.parentNode.insertBefore(container, chartWrapper);
-                }
-                container.style.display = 'block';
-
-                const fmtPct  = (v) => v == null ? '--' : `${v.toFixed(1)}%`;
-                const pctClr  = (v) => v == null ? 'var(--text-primary)' : v >= 99 ? 'var(--accent-emerald)' : v >= 90 ? 'var(--accent-amber)' : 'var(--accent-rose)';
-                const fmtDt   = (d) => d ? d.toLocaleString('en-GB', { timeZone: 'Europe/Bucharest', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '--';
-
-                const sensors = [
-                    { key: 'bm280Up',    label: 'BM280',     pct: stats.bm280UptimePercent,    color: uiColor('--accent-blue'), up: 6,   down: 5,   mid: 5.5 },
-                    { key: 'mq135Up',    label: 'MQ135',     pct: stats.mq135UptimePercent,    color: uiColor('--accent-amber'), up: 3.5, down: 2.5, mid: 3.0 },
-                    { key: 'esp32camUp', label: 'ESP32-CAM', pct: stats.esp32camUptimePercent, color: uiColor('--accent-purple'), up: 1,   down: 0,   mid: 0.5 }
-                ];
-
-                const eventRows = events.length === 0
-                    ? `<div style="color:var(--text-tertiary);font-size:0.85rem;padding:0.5rem 0;">No downtime events in this period.</div>`
-                    : events.slice(0, 100).map(e => {
-                        const start  = e.startTime ? new Date(e.startTime) : null;
-                        const end    = e.endTime   ? new Date(e.endTime)   : null;
-                        const mins   = Math.floor((e.durationSeconds || 0) / 60);
-                        const secs   = (e.durationSeconds || 0) % 60;
-                        const dur    = mins >= 60 ? `${Math.floor(mins/60)}h ${mins%60}m` : mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
-                        const isHub  = e.sensor === 'hub';
-                        const label  = isHub ? 'HUB OFFLINE' : `${e.sensor.toUpperCase()} down`;
-                        const color  = isHub ? 'var(--accent-amber)' : 'var(--accent-rose)';
-                        return `<div style="padding:0.5rem 0.7rem;margin-bottom:0.35rem;border-left:3px solid ${color};background:var(--bg-card-hover);border-radius:4px;font-size:0.8rem;">
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.15rem;">
-                                <strong style="color:${color}">${label}</strong>
-                                <span style="color:var(--text-tertiary);font-size:0.72rem;font-family:monospace;">${dur}</span>
-                            </div>
-                            <div style="color:var(--text-secondary);font-size:0.73rem;font-family:monospace;">
-                                <span style="color:var(--text-tertiary)">↓</span> ${fmtDt(start)}<br>
-                                <span style="color:var(--text-tertiary)">↑</span> ${fmtDt(end)}
-                            </div>
-                        </div>`;
-                    }).join('');
-
-                const badgeStyle = events.length > 0
-                    ? `display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;font-size:0.65rem;font-weight:700;background:rgba(244,63,94,0.2);color:#f43f5e;`
-                    : '';
-
-                container.innerHTML = `
-                    <div style="display:flex;gap:0.4rem;margin-bottom:1.1rem;">
-                        <button id="hwTabOverview" onclick="app.hwTab('overview')"
-                            style="flex:1;padding:0.45rem 0.6rem;font-size:0.8rem;font-family:inherit;border-radius:var(--radius-sm);cursor:pointer;transition:all 0.15s;background:rgba(56,189,248,0.15);color:#38BDF8;border:1px solid rgba(56,189,248,0.3);">
-                            Overview
-                        </button>
-                        <button id="hwTabIncidents" onclick="app.hwTab('incidents')"
-                            style="flex:1;padding:0.45rem 0.6rem;font-size:0.8rem;font-family:inherit;border-radius:var(--radius-sm);cursor:pointer;transition:all 0.15s;background:var(--bg-card-hover);color:var(--text-secondary);border:1px solid transparent;">
-                            Incidents${events.length > 0 ? `<span style="${badgeStyle}">${events.length}</span>` : ''}
-                        </button>
-                    </div>
-
-                    <div id="hwPanelOverview">
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:0.5rem;margin-bottom:1rem;width:100%;">
-                            ${sensors.map(s => `
-                            <div style="text-align:center;padding:0.6rem 0.4rem;background:var(--bg-card-hover);border-radius:var(--radius-sm);min-width:0;">
-                                <div style="font-size:0.65rem;color:var(--text-tertiary);white-space:nowrap;">${s.label}</div>
-                                <div style="font-size:1.1rem;font-weight:700;white-space:nowrap;color:${pctClr(s.pct)}">${fmtPct(s.pct)}</div>
-                            </div>`).join('')}
-                        </div>
-                        <div style="height:300px;width:100%;"><canvas id="hwChart"></canvas></div>
-                        <div style="margin-top:0.5rem;font-size:0.7rem;color:var(--text-tertiary);text-align:right;">${fmtMonitored(stats.totalMinutes)} monitored</div>
-                    </div>
-
-                    <div id="hwPanelIncidents" style="display:none;">
-                        <div style="font-size:0.78rem;color:var(--text-tertiary);margin-bottom:0.6rem;">${fmtMonitored(stats.totalMinutes)} monitored · ${events.length} event${events.length !== 1 ? 's' : ''}</div>
-                        <div style="overflow-y:auto;max-height:400px;padding-right:2px;">${eventRows}</div>
-                    </div>
-                `;
-
-                const hwCtx = document.getElementById('hwChart').getContext('2d');
-
-                const formatLabel = (ts) => {
-                    const d = new Date(ts * 1000);
-                    if (period === 'day')   return d.toLocaleTimeString('en-GB', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hour12: false });
-                    if (period === 'week')  return d.toLocaleDateString('en-GB', { timeZone: 'Europe/Bucharest', weekday: 'short', month: 'short', day: 'numeric' });
-                    return d.toLocaleDateString('en-GB', { timeZone: 'Europe/Bucharest', month: 'short', day: 'numeric' });
-                };
-
-                const datasets = sensors.map(s => ({
-                    label: s.label,
-                    data:  beats.map(b => b[s.key] ? s.up : s.down),
-                    stepped: 'before',
-                    borderColor: s.color,
-                    backgroundColor: s.color + '33',
-                    fill: { target: { value: s.mid }, above: s.color + '33', below: 'rgba(244,63,94,0.18)' },
-                    pointRadius: 0,
-                    borderWidth: 2,
-                    tension: 0
-                }));
-
-                state.charts.modalChart = new Chart(hwCtx, {
-                    type: 'line',
-                    data: {
-                        labels:   beats.map(b => formatLabel(b.timestampUnix)),
-                        datasets: datasets
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                display: true,
-                                labels: { color: uiColor('--text-secondary'), font: { size: 10, family: 'Geist Sans' }, usePointStyle: true }
-                            },
-                            tooltip: {
-                                mode: 'index',
-                                intersect: false,
-                                callbacks: {
-                                    label: (ctx) => {
-                                        const s = sensors[ctx.datasetIndex];
-                                        const up = ctx.parsed.y >= s.mid;
-                                        return ` ${ctx.dataset.label}: ${up ? '↑ UP' : '↓ DOWN'}`;
-                                    }
-                                }
-                            }
-                        },
-                        scales: {
-                            x: {
-                                grid: { display: false },
-                                ticks: { color: uiColor('--text-tertiary'), font: { size: 10 }, maxTicksLimit: 8, maxRotation: 0 }
-                            },
-                            y: {
-                                grid: { color: withAlpha(uiColor('--border'), 0.45) },
-                                min: -0.4,
-                                max: 6.9,
-                                ticks: {
-                                    color: '#52525B',
-                                    font: { size: 9 },
-                                    callback: (v) => {
-                                        if (Math.abs(v - 0.5) < 0.15) return 'ESP32';
-                                        if (Math.abs(v - 3.0) < 0.15) return 'MQ135';
-                                        if (Math.abs(v - 5.5) < 0.15) return 'BM280';
-                                        return '';
-                                    },
-                                    stepSize: 0.5
-                                }
-                            }
-                        }
-                    }
-                });
-
-                // restore whichever tab was active before the period refresh
-                if (activeTab === 'incidents') app.hwTab('incidents');
-            }
-
-            function renderOutagesHistory(data) {
-                const active   = data.currentPowerOutages   || [];
-                const upcoming = data.upcomingPowerOutages  || [];
-                const history  = data.powerOutageHistory    || [];
-                const summary  = data.powerOutagesSummary   || {};
-                // Resolved = history rows that are no longer active AND not in `active`
-                const activeCodes = new Set(active.map(e => e.outageCode));
-                const upcomingCodes = new Set(upcoming.map(e => e.outageCode));
-                const resolved = history.filter(e => !activeCodes.has(e.outageCode) && !upcomingCodes.has(e.outageCode));
-
-                const chartEl = document.getElementById('modalChart');
-                if (state.charts.modalChart) { state.charts.modalChart.destroy(); state.charts.modalChart = null; }
-                const chartWrapper = chartEl.parentElement;
-                chartWrapper.style.display = 'none';
-
-                let container = document.getElementById('hardwareHistoryContainer');
-                if (!container) {
-                    container = document.createElement('div');
-                    container.id = 'hardwareHistoryContainer';
-                    chartWrapper.parentNode.insertBefore(container, chartWrapper);
-                }
-                container.style.display = 'block';
-
-                const fmtDt = (iso) => {
-                    if (!iso) return '--';
-                    const d = new Date(iso);
-                    return d.toLocaleString('en-GB', { timeZone: 'Europe/Bucharest', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-                };
-                const fmtDuration = (e) => {
-                    if (!e.startTime) return '';
-                    const start = new Date(e.startTime);
-                    const end   = e.isActive ? new Date() : (e.resolvedAt ? new Date(e.resolvedAt) : new Date(e.lastSeen));
-                    const mins  = Math.max(0, Math.floor((end - start) / 60000));
-                    if (mins < 60)   return `${mins}m`;
-                    if (mins < 1440) return `${Math.floor(mins/60)}h ${mins%60}m`;
-                    return `${Math.floor(mins/1440)}d ${Math.floor((mins%1440)/60)}h`;
-                };
-
-                const eventRow = (e, status) => {
-                    const isPlanned    = (e.causeType || '').toLowerCase().startsWith('plan');
-                    const stripeColor  = status === 'active'   ? (isPlanned ? 'var(--accent-amber)' : 'var(--accent-rose)')
-                                       : status === 'upcoming' ? 'var(--accent-amber)'
-                                       : 'var(--text-tertiary)';
-                    const causeLabel   = isPlanned ? 'PLANNED' : 'ACCIDENTAL';
-                    const badges = {
-                        active:   `<span style="background:rgba(244,63,94,0.18);color:#f43f5e;padding:1px 7px;border-radius:9px;font-size:0.65rem;font-weight:700;white-space:nowrap;">ACTIVE</span>`,
-                        upcoming: `<span style="background:rgba(245,158,11,0.18);color:#f59e0b;padding:1px 7px;border-radius:9px;font-size:0.65rem;font-weight:700;white-space:nowrap;">SCHEDULED</span>`,
-                        resolved: `<span style="background:rgba(148,163,184,0.15);color:var(--text-tertiary);padding:1px 7px;border-radius:9px;font-size:0.65rem;font-weight:700;white-space:nowrap;">RESOLVED</span>`,
-                    };
-                    const affected = e.numAffected ? `${e.numAffected} clients` : '';
-                    const fmtRange = () => {
-                        if (!e.startTime) return e.startTimeStr || '—';
-                        const dStart = new Date(e.startTime);
-                        const dEnd   = e.endTime ? new Date(e.endTime) : null;
-                        const opts = { timeZone: 'Europe/Bucharest', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false };
-                        const optsTime = { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hour12: false };
-                        if (!dEnd) return dStart.toLocaleString('en-GB', opts);
-                        return `${dStart.toLocaleString('en-GB', opts)}<br><span style="padding-left:0.3rem;">– ${dEnd.toLocaleString('en-GB', optsTime)}</span>`;
-                    };
-                    return `<div style="padding:0.55rem 0.75rem;margin-bottom:0.4rem;border-left:3px solid ${stripeColor};background:var(--bg-card-hover);border-radius:4px;font-size:0.8rem;min-width:0;overflow:hidden;">
-                        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.25rem;gap:0.4rem;flex-wrap:wrap;">
-                            <strong style="color:${stripeColor};min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${e.locality || '—'} <span style="font-weight:500;font-size:0.68rem;opacity:0.8;">(${causeLabel})</span></strong>
-                            <span style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0;">
-                                ${badges[status] || ''}
-                                ${status !== 'upcoming' ? `<span style="color:var(--text-tertiary);font-size:0.7rem;font-family:monospace;white-space:nowrap;">${fmtDuration(e)}</span>` : ''}
-                            </span>
-                        </div>
-                        <div style="color:var(--text-secondary);font-size:0.72rem;font-family:monospace;line-height:1.6;word-break:break-word;">
-                            <div><span style="color:var(--text-tertiary)">When:</span> ${fmtRange()}</div>
-                            ${e.details ? `<div style="font-family:inherit;color:var(--text-tertiary);margin-top:0.2rem;font-size:0.68rem;white-space:normal;">${e.details}</div>` : ''}
-                            ${status === 'resolved' ? `<div><span style="color:var(--text-tertiary)">Cleared:</span> ${fmtDt(e.resolvedAt)}</div>` : ''}
-                            ${affected ? `<div style="color:var(--text-tertiary)">${affected}</div>` : ''}
-                        </div>
-                    </div>`;
-                };
-
-                const section = (title, items, status) => `
-                    <div style="font-size:0.78rem;color:var(--text-secondary);margin:0.8rem 0 0.4rem;font-weight:600;">${title} <span style="color:var(--text-tertiary);font-weight:400;">(${items.length})</span></div>
-                    ${items.length === 0
-                        ? `<div style="color:var(--text-tertiary);font-size:0.8rem;padding:0.4rem 0;">None.</div>`
-                        : items.map(e => eventRow(e, status)).join('')}
-                `;
-
-                container.innerHTML = `
-                    <div style="font-size:0.72rem;color:var(--text-tertiary);margin-bottom:0.4rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
-                        <span>Monitoring <strong>${summary.targetLocality || 'CLOPOTIVA'}, ${summary.targetCounty || 'HUNEDOARA'}</strong></span>
-                        <span>${summary.lastCheck ? `last live check ${fmtDt(summary.lastCheck)}` : ''}</span>
-                    </div>
-                    <div style="overflow-y:auto;max-height:min(500px,calc(85vh - 140px));padding-right:2px;-webkit-overflow-scrolling:touch;">
-                        ${section('Active now', active, 'active')}
-                        ${section('Scheduled', upcoming, 'upcoming')}
-                        ${section('Recently resolved', resolved.slice(0, 50), 'resolved')}
-                    </div>
-                `;
-            }
-
-            function renderChart(data, metric, period = 'day') {
-                const chartEl = document.getElementById('modalChart');
-                const hwContainer = document.getElementById('hardwareHistoryContainer');
-                if (hwContainer) hwContainer.style.display = 'none';
-                chartEl.parentElement.style.display = '';
-                chartEl.style.display = '';
-                const ctx = chartEl.getContext('2d');
-                if (state.charts.modalChart) state.charts.modalChart.destroy();
-
-                const colors = {
-                    temp: uiColor('--accent-blue'),
-                    humidity: uiColor('--accent-purple'),
-                    pressure: uiColor('--accent-amber'),
-                    co2: uiColor('--accent-rose'),
-                    nh3: uiColor('--accent-emerald'),
-                    alc: uiColor('--accent-purple'),
-                    aqi: uiColor('--text-primary'),
-                    meter: uiColor('--accent-emerald'),
-                    weather: uiColor('--accent-purple'),
-                    smartplug: uiColor('--accent-amber')
-                };
-
-                const TZ = 'Europe/Bucharest';
-                const formatLabel = (timestamp) => {
-                    const date = new Date(timestamp * 1000);
-                    if (period === 'day') {
-                        return date.toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
-                    } else if (period === 'week') {
-                        return date.toLocaleDateString('en-GB', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
-                    } else if (period === 'month') {
-                        return date.toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short' });
-                    } else {
-                        return date.toLocaleDateString('en-GB', { timeZone: TZ, month: 'short', year: '2-digit' });
-                    }
-                };
-
-                // X-axis tick limits per period
-                const xTickLimit = { day: 12, week: 7, month: 15, year: 12 }[period] || 12;
-
-                let datasets = [];
-                let yTicks = { color: uiColor('--text-tertiary'), font: { size: 10 } };
-                let extraScales = {};
-
-                // Helper: compute tight Y bounds from an array of values
-                const yBounds = (vals) => {
-                    const clean = vals.filter(v => v != null && isFinite(v));
-                    if (!clean.length) return {};
-                    const lo = Math.min(...clean), hi = Math.max(...clean);
-                    const pad = Math.max((hi - lo) * 0.05, 1);
-                    return { suggestedMin: lo - pad, suggestedMax: hi + pad };
-                };
-
-                if (metric === 'weather') {
-                    const conditions = ['Clear', 'Clouds', 'CloudsHeavy', 'Drizzle', 'Rain', 'Sleet', 'Snow', 'Fog', 'Thunderstorm'];
-                    datasets.push({
-                        label: 'WEATHER',
-                        data: data.map(d => conditions.indexOf(d.condition) >= 0 ? conditions.indexOf(d.condition) : 0),
-                        borderColor: colors.weather,
-                        backgroundColor: `${colors.weather}20`,
-                        fill: true,
-                        tension: 0.1,
-                        pointRadius: 4
-                    });
-                    yTicks = { callback: (v) => conditions[v] || '', stepSize: 1, color: uiColor('--text-tertiary') };
-
-                } else if (metric === 'co2') {
-                    // AQI (1-5) goes on a separate right axis so CO2/NH3/Alcohol scale correctly
-                    datasets = [
-                        { label: 'CO₂ (PPM)',    yAxisID: 'y',  data: data.map(d => d.co2Ppm),     borderColor: colors.co2, tension: 0.4, pointRadius: 0, borderWidth: 2 },
-                        { label: 'NH₃ (PPM)',    yAxisID: 'y',  data: data.map(d => d.nh3Ppm),     borderColor: colors.nh3, tension: 0.4, pointRadius: 0, borderWidth: 2 },
-                        { label: 'Alcohol (PPM)',yAxisID: 'y',  data: data.map(d => d.alcoholPpm), borderColor: colors.alc, tension: 0.4, pointRadius: 0, borderWidth: 2 },
-                        { label: 'AQI Index',    yAxisID: 'y2', data: data.map(d => d.aqi),        borderColor: colors.aqi, tension: 0.4, pointRadius: 0, borderWidth: 1.5 }
-                    ];
-                    const gasVals = [...data.map(d => d.co2Ppm), ...data.map(d => d.nh3Ppm), ...data.map(d => d.alcoholPpm)];
-                    const gasBounds = yBounds(gasVals);
-                    yTicks = { color: uiColor('--text-tertiary'), font: { size: 10 } };
-                    extraScales = {
-                        y2: {
-                            position: 'right',
-                            min: 0, max: 5,
-                            grid: { display: false },
-                            ticks: { color: uiColor('--text-tertiary'), font: { size: 9 }, stepSize: 1,
-                                callback: (v) => v === 0 ? '' : `AQI ${v}` }
-                        }
-                    };
-                    Object.assign(yTicks, gasBounds);
-
-                } else {
-                    const values = data.map(d => {
-                        if (metric === 'temp')      return d.temperatureC;
-                        if (metric === 'humidity')  return d.humidityPercent;
-                        if (metric === 'pressure')  return d.pressureHpa;
-                        if (metric === 'meter')     return parseFloat(d.meterValue);
-                        if (metric === 'smartplug') return d.powerW;
-                        return 0;
-                    });
-                    const showPoints = data.length <= 5;
-                    datasets.push({
-                        label: metric.toUpperCase(),
-                        data: values,
-                        borderColor: colors[metric],
-                        backgroundColor: `${colors[metric]}20`,
-                        fill: true, tension: 0.4, borderWidth: 2,
-                        pointRadius: showPoints ? 5 : 0,
-                        pointBackgroundColor: colors[metric],
-                        pointBorderColor: uiColor('--bg-card'), pointBorderWidth: 2
-                    });
-                    const bounds = yBounds(values);
-                    Object.assign(yTicks, bounds);
-                }
-
-                state.charts.modalChart = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: data.map(d => formatLabel(d.timestampUnix)),
-                        datasets: datasets
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                display: metric === 'co2' || metric === 'weather',
-                                labels: { color: uiColor('--text-secondary'), font: { size: 10, family: 'Geist Sans' }, usePointStyle: true }
-                            },
-                            tooltip: {
-                                mode: 'index',
-                                intersect: false,
-                                callbacks: {
-                                    title: (items) => {
-                                        if (!items.length) return '';
-                                        const ts = data[items[0].dataIndex]?.timestampUnix;
-                                        if (!ts) return items[0].label;
-                                        const d = new Date(ts * 1000);
-                                        return d.toLocaleString('en-GB', {
-                                            timeZone: TZ,
-                                            day: '2-digit', month: 'short', year: 'numeric',
-                                            hour: '2-digit', minute: '2-digit', second: '2-digit',
-                                            hour12: false
-                                        });
-                                    },
-                                    label: (context) => {
-                                        if (metric === 'weather') {
-                                            const conditions = ['Clear', 'Clouds', 'CloudsHeavy', 'Drizzle', 'Rain', 'Sleet', 'Snow', 'Fog', 'Thunderstorm'];
-                                            return `Condition: ${conditions[context.parsed.y] || 'Unknown'}`;
-                                        }
-                                        return `${context.dataset.label}: ${typeof context.parsed.y === 'number' ? context.parsed.y.toFixed(1) : context.parsed.y}`;
-                                    }
-                                }
-                            }
-                        },
-                        scales: {
-                            x: {
-                                grid: { display: false },
-                                ticks: { color: uiColor('--text-tertiary'), font: { size: 10 }, maxTicksLimit: xTickLimit, maxRotation: 0 }
-                            },
-                            y: {
-                                grid: { color: withAlpha(uiColor('--border'), 0.45) },
-                                ticks: { ...yTicks, maxTicksLimit: 8 },
-                                suggestedMin: yTicks.suggestedMin,
-                                suggestedMax: yTicks.suggestedMax
-                            },
-                            ...extraScales
-                        }
-                    }
-                });
-            }
-
-
-            async function updateOutagesCard() {
-                try {
-                    const res = await gql(`{
-                        currentPowerOutages { causeType locality startTime endTime startTimeStr details numAffected }
-                        upcomingPowerOutages(daysAhead: 28) { causeType locality startTime endTime startTimeStr details }
-                        powerOutagesSummary { activeCount upcomingCount lastCheck lastPdfCheck targetLocality targetCounty }
-                    }`);
-                    const d = res.data || {};
-                    const s = d.powerOutagesSummary || {};
-                    const active = (d.currentPowerOutages || [])[0];
-                    const next   = (d.upcomingPowerOutages || [])[0];
-
-                    const countEl     = document.getElementById('outagesCount');
-                    const countLblEl  = document.getElementById('outagesCountLabel');
-                    const whenEl      = document.getElementById('outagesWhen');
-                    const localityEl  = document.getElementById('outagesLocality');
-                    const detailsEl   = document.getElementById('outagesDetails');
-                    const lastCheckEl = document.getElementById('outagesLastCheck');
-
-                    const fmtRange = (startIso, endIso) => {
-                        const opts = { timeZone: 'Europe/Bucharest', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false };
-                        const optsTime = { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hour12: false };
-                        const s = startIso ? new Date(startIso).toLocaleString('en-GB', opts) : '';
-                        const e = endIso   ? new Date(endIso).toLocaleString('en-GB', optsTime) : '';
-                        return e ? `${s} – ${e}` : s;
-                    };
-
-                    if (active) {
-                        const isPlanned = (active.causeType || '').toLowerCase().startsWith('plan');
-                        countEl.textContent = s.activeCount;
-                        countEl.style.color = isPlanned ? 'var(--accent-amber)' : 'var(--accent-rose)';
-                        countLblEl.textContent = isPlanned ? 'planned now' : 'accidental now';
-                        whenEl.style.color = isPlanned ? 'var(--accent-amber)' : 'var(--accent-rose)';
-                        whenEl.textContent = fmtRange(active.startTime, active.endTime) || active.startTimeStr || '';
-                        localityEl.textContent = `${active.locality || 'Clopotiva'}, ${s.targetCounty || 'Hunedoara'}`;
-                        if (active.details) {
-                            detailsEl.style.display = '';
-                            detailsEl.textContent = active.details.length > 110 ? active.details.slice(0,110) + '…' : active.details;
-                        } else { detailsEl.style.display = 'none'; }
-                    } else if (next) {
-                        countEl.textContent = s.upcomingCount || 1;
-                        countEl.style.color = 'var(--accent-amber)';
-                        countLblEl.textContent = (s.upcomingCount || 1) === 1 ? 'planned' : 'planned';
-                        whenEl.style.color = 'var(--accent-amber)';
-                        whenEl.textContent = fmtRange(next.startTime, next.endTime) || next.startTimeStr || '';
-                        localityEl.textContent = `${next.locality || 'Clopotiva'}, ${s.targetCounty || 'Hunedoara'}`;
-                        if (next.details) {
-                            detailsEl.style.display = '';
-                            detailsEl.textContent = next.details.length > 110 ? next.details.slice(0,110) + '…' : next.details;
-                        } else { detailsEl.style.display = 'none'; }
-                    } else {
-                        countEl.textContent = '✓';
-                        countEl.style.color = 'var(--accent-emerald)';
-                        countLblEl.textContent = 'all clear';
-                        whenEl.textContent = '';
-                        localityEl.textContent = `${s.targetLocality || 'Clopotiva'}, ${s.targetCounty || 'Hunedoara'}`;
-                        detailsEl.style.display = 'none';
-                    }
-
-                    const lastTs = s.lastCheck || s.lastPdfCheck;
-                    if (lastTs) {
-                        const d2 = new Date(lastTs);
-                        lastCheckEl.textContent = 'Last check ' + d2.toLocaleString('en-GB', { timeZone: 'Europe/Bucharest', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
-                    } else {
-                        lastCheckEl.textContent = 'Awaiting first poll…';
-                    }
-                } catch (e) { console.error('Outages card update failed', e); }
-            }
-
-            return {
-                init: () => {
-                    initTUI();
-                    fetchInitialData();
-                    connectSSE();
-                    captureSnapshot('VGA (640x480)'); // Auto capture on load at VGA resolution
-
-                    // Power outages card — initial + refresh every 5 minutes (backend polls every 15 min)
-                    updateOutagesCard();
-                    setInterval(updateOutagesCard, 5 * 60 * 1000);
-
-                    // Add entry animations
-                    gsap.fromTo('.bento-card',
-                        { y: 30, opacity: 0 },
-                        {
-                            duration: 0.8,
-                            y: 0,
-                            opacity: 1,
-                            stagger: 0.1,
-                            ease: 'power3.out',
-                            delay: 0.2
-                        }
-                    );
-                },
-                showHistory,
-                closeModal,
-                hwTab: (tab) => {
-                    const overview  = document.getElementById('hwPanelOverview');
-                    const incidents = document.getElementById('hwPanelIncidents');
-                    const btnOv     = document.getElementById('hwTabOverview');
-                    const btnInc    = document.getElementById('hwTabIncidents');
-                    if (!overview || !incidents) return;
-                    const isOv = tab === 'overview';
-                    overview.style.display  = isOv ? '' : 'none';
-                    incidents.style.display = isOv ? 'none' : '';
-                    btnOv.style.background  = isOv ? 'rgba(56,189,248,0.15)' : 'var(--bg-card-hover)';
-                    btnOv.style.color       = isOv ? '#38BDF8' : 'var(--text-secondary)';
-                    btnOv.style.border      = isOv ? '1px solid rgba(56,189,248,0.3)' : '1px solid transparent';
-                    btnInc.style.background = isOv ? 'var(--bg-card-hover)' : 'rgba(56,189,248,0.15)';
-                    btnInc.style.color      = isOv ? 'var(--text-secondary)' : '#38BDF8';
-                    btnInc.style.border     = isOv ? '1px solid transparent' : '1px solid rgba(56,189,248,0.3)';
-                    if (isOv && state.charts.modalChart) state.charts.modalChart.resize();
-                },
-                updatePeriod: (p) => { state.currentPeriod = p; syncPeriodButtons(); updateModalChart(); },
-                updateGain: (value) => {
-                    state.cameraSettings.gain = parseInt(value);
-                    document.getElementById('gainValue').textContent = value;
-                },
-                updateFlash: (checked) => {
-                    state.cameraSettings.flash = checked;
-                },
-                captureSnapshot,
-                setTheme: (theme) => {
-                    applyTheme(theme);
-                    if (state.currentData.sparklineHistory.length) renderSparkline(state.currentData.sparklineHistory);
-                    if (document.getElementById('historyModal').style.display === 'flex') updateModalChart();
-                }
-            };
-        })();
-
-        document.addEventListener('DOMContentLoaded', app.init);
-    </script>
+  </section>
+
+  <section class="card third">
+    <div class="hd"><div class="t"><svg class="i" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8a2.5 2.5 0 1 1-2.5 2.5"/></svg><h2 data-t="aq"></h2></div><button class="more" data-open="air"></button></div>
+    <p class="num big" id="aqword">–</p>
+    <div class="scale" id="scale"></div>
+    <div class="ends"><span data-t="exc"></span><span data-t="poor"></span></div>
+    <div class="rows" id="gas"></div>
+  </section>
+
+  <section class="card third">
+    <div class="hd"><div class="t"><svg class="i" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 11.1 3.5 3.5 0 0 0 7 18z"/></svg><h2 data-t="out"></h2></div><button class="more" data-open="weather"></button></div>
+    <div class="lead"><span id="wxicon"></span><div><p id="wxword">–</p><p class="mut sm" id="wxat"></p></div></div>
+    <div class="rows" id="wx"></div>
+  </section>
+
+  <section class="card third">
+    <div class="hd"><div class="t"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 9.5 7M7.5 9.7 4 14h7l-1 8 4.5-6M16.5 13.3 19 10h-6l.3-2.5M3 3l18 18"/></svg><h2 data-t="pow"></h2></div><button class="more" data-open="outages"></button></div>
+    <div class="lead"><span id="outicon"></span><div><p id="outword">–</p><p class="mut sm" id="outat"></p></div></div>
+    <div class="rows" id="outrows"></div>
+  </section>
+
+  <section class="card third">
+    <div class="hd"><div class="t"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><h2 data-t="sens"></h2></div><button class="more" data-open="sensors"></button></div>
+    <div class="rows" id="sens"></div>
+  </section>
+</main>
+
+<dialog id="dialog" aria-labelledby="dtitle">
+  <div class="dh"><h2 id="dtitle"></h2><button class="icon-btn" id="dclose"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db" id="dbody"></div>
+</dialog>
+
+<script>
+'use strict';
+const S={
+en:{temp:'Temperature',hum:'Humidity',pres:'Pressure',co2:'CO₂ estimate',power:'Smart plug',meter:'Electricity meter',aq:'Air quality',out:'Outside',pow:'Power outages',sens:'Sensors',
+live:'Live',offline:'Offline',connecting:'Connecting',history:'History',photo:'Take photo',taking:'Taking photo…',nophoto:'No photo yet',camfail:'The camera did not answer. Try again.',gain:'Gain',flash:'Flash',
+exc:'Excellent',poor:'Bad',q:['Excellent','Good','Fair','Poor','Bad'],goodair:['Excellent air','Good air','Fair air','Poor air','Bad air'],co2n:'CO₂',nh3:'Ammonia',alc:'Alcohol',aqi:'Air index',
+low:'Low',avg:'Average',high:'High',day:'24 h',week:'7 days',month:'30 days',year:'1 year',nodata:'No readings in this period',loading:'Loading…',failed:'Could not load. Check the connection.',
+seen:t=>'Last seen '+t,upd:t=>'Updated '+t,chk:t=>'Checked '+t,readat:t=>'Read '+t,use:(n,t)=>n+' kWh since '+t,
+sea:'Sea-level pressure',dew:'Dew point',rain:'Rain risk',rHigh:'High',rVar:'Variable',rLow:'Low',
+w:{Clear:'Clear sky',Clouds:'Partly cloudy',CloudsHeavy:'Cloudy',Rain:'Rain',Drizzle:'Drizzle',Thunderstorm:'Thunderstorm',Snow:'Snow',Sleet:'Sleet',Fog:'Fog'},
+clear:'All clear',activeN:'Outage now',planN:'Outage planned',act:'Active now',plan:'Planned, next 28 days',last:'Last planned',none:'None',past:'Past',planned:'Planned',accidental:'Accidental',clients:n=>n+' clients',
+cli:'Climate',cam:'Meter camera',on:'online',stale:'not responding',off:'disconnected',nt:'Not tracked',up:'Uptime',incidents:'Incidents',noinc:'No incidents in this period.',hub:'Hub offline',monitored:t=>t+' monitored',
+nClimate:['Climate sensor offline.','Temperature, humidity and pressure show the last reading.'],nAir:['Air sensor offline.','Air values show the last reading.'],nCam:['Meter camera offline.','Photos are not available.'],nPlug:['Smart plug offline.','Power values show the last reading.'],nLive:['No connection to the hub.','Values may be out of date.'],
+langL:'Comută în română',themeL:'Switch between light and dark',meas:'Measurements',close:'Close',use7:'Meter reading, kWh'},
+ro:{temp:'Temperatură',hum:'Umiditate',pres:'Presiune',co2:'CO₂ estimat',power:'Priză smart',meter:'Contor electric',aq:'Calitatea aerului',out:'Afară',pow:'Întreruperi de curent',sens:'Senzori',
+live:'Live',offline:'Deconectat',connecting:'Se conectează',history:'Istoric',photo:'Fotografiază',taking:'Se fotografiază…',nophoto:'Nicio fotografie încă',camfail:'Camera nu a răspuns. Încearcă din nou.',gain:'Amplificare',flash:'Bliț',
+exc:'Excelentă',poor:'Rea',q:['Excelentă','Bună','Acceptabilă','Slabă','Rea'],goodair:['Aer excelent','Aer bun','Aer acceptabil','Aer slab','Aer rău'],co2n:'CO₂',nh3:'Amoniac',alc:'Alcool',aqi:'Indice aer',
+low:'Minim',avg:'Medie',high:'Maxim',day:'24 h',week:'7 zile',month:'30 zile',year:'1 an',nodata:'Nicio citire în această perioadă',loading:'Se încarcă…',failed:'Nu s-a putut încărca. Verifică conexiunea.',
+seen:t=>'Citit la '+t,upd:t=>'Actualizat '+t,chk:t=>'Verificat '+t,readat:t=>'Citit '+t,use:(n,t)=>n+' kWh din '+t,
+sea:'Presiune la nivelul mării',dew:'Punct de rouă',rain:'Risc de ploaie',rHigh:'Mare',rVar:'Variabil',rLow:'Mic',
+w:{Clear:'Cer senin',Clouds:'Parțial noros',CloudsHeavy:'Noros',Rain:'Ploaie',Drizzle:'Burniță',Thunderstorm:'Furtună',Snow:'Ninsoare',Sleet:'Lapoviță',Fog:'Ceață'},
+clear:'Totul în regulă',activeN:'Întrerupere acum',planN:'Întrerupere planificată',act:'Active acum',plan:'Planificate în 28 de zile',last:'Ultima planificată',none:'Niciuna',past:'Trecute',planned:'Planificată',accidental:'Accidentală',clients:n=>n+' clienți',
+cli:'Climă',cam:'Camera contorului',on:'conectat',stale:'nu răspunde',off:'deconectat',nt:'Nemonitorizat',up:'Funcționare',incidents:'Incidente',noinc:'Niciun incident în această perioadă.',hub:'Hub oprit',monitored:t=>t+' monitorizate',
+nClimate:['Senzorul de climă este deconectat.','Temperatura, umiditatea și presiunea arată ultima citire.'],nAir:['Senzorul de aer este deconectat.','Valorile aerului arată ultima citire.'],nCam:['Camera contorului este deconectată.','Fotografiile nu sunt disponibile.'],nPlug:['Priza smart este deconectată.','Puterea arată ultima citire.'],nLive:['Nu există conexiune cu hubul.','Valorile pot fi vechi.'],
+langL:'Switch to English',themeL:'Comută între luminos și întunecat',meas:'Măsurători',close:'Închide',use7:'Index contor, kWh'}};
+
+const $=s=>document.querySelector(s),root=document.documentElement,TZ='Europe/Bucharest';
+const ICON={temp:'<path d="M14 14.5V5a2 2 0 0 0-4 0v9.5a4 4 0 1 0 4 0z"/>',hum:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',pres:'<path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/>',co2:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3"/>',power:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',
+ok:'<path d="m5 12 5 5 9-10"/>',late:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',next:'<path d="m9 6 6 6-6 6"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'};
+const ic=p=>`<svg class="i" viewBox="0 0 24 24">${p}</svg>`;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Tiles: which series each one charts, which sensor feeds it, its colour.
+const M={temp:{series:'temperature',unit:'°C',d:1,sensor:'bm280',c:'temp'},hum:{series:'humidity',unit:'%',d:0,sensor:'bm280',c:'hum'},pres:{series:'pressure',unit:'hPa',d:0,sensor:'bm280',c:'pres'},co2:{series:'co2',unit:'ppm',d:0,sensor:'mq135',c:'air'},power:{series:'power',unit:'W',d:0,sensor:'smartplug',c:'plug'}};
+const SPAN={day:86400,week:604800,month:2592000,year:31536000};
+
+const data={now:{},weather:null,meter:null,meterRows:[],outages:null,uptime:null};
+const sensors={};   // name -> status string, filled by the event stream
+let metric='temp',range='day',live=null,photoState='none',photoTime=null;
+
+let stored=null;try{stored=localStorage.getItem('hub-lang')}catch{}
+let lang=S[stored]?stored:/^ro/i.test(navigator.language)?'ro':'en';
+const t=k=>S[lang][k];
+const locale=()=>lang==='ro'?'ro-RO':'en-GB';
+const num=(v,d=0)=>v==null||!isFinite(v)?'–':Number(v).toLocaleString(locale(),{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:Math.abs(v)>9999?'always':false});
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+// Server times without an offset are UTC.
+const toDate=v=>v==null?null:typeof v==='number'?new Date(v*1000):new Date(/(Z|[+-]\d\d:?\d\d)$/.test(v)?v:v+'Z');
+const fmt=(v,o)=>{const d=toDate(v);return d&&!isNaN(d)?d.toLocaleString(locale(),{timeZone:TZ,...o}):'–'};
+const HM={hour:'2-digit',minute:'2-digit',hourCycle:'h23'},DM={day:'numeric',month:'short'};
+const dayKey=v=>toDate(v).toLocaleDateString('en-CA',{timeZone:TZ});
+// Time only for today, date and time otherwise.
+const when=v=>v==null?'–':dayKey(v)===dayKey(Date.now()/1000)?fmt(v,HM):fmt(v,{...DM,...HM});
+
+// Write only on change, so focus and hover survive the once-a-second status events.
+const cache=new WeakMap();
+function put(el,html){if(cache.get(el)===html)return;const id=el.contains(document.activeElement)?document.activeElement.id:null;cache.set(el,html);el.innerHTML=html;if(id)document.getElementById(id)?.focus({preventScroll:true})}
+
+async function gql(query){
+  const res=await fetch('/graphql',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})});
+  const body=await res.json();
+  if(!res.ok||!body.data)throw new Error(body.errors?.[0]||res.status);
+  return body.data;
+}
+
+const isOff=name=>sensors[name]!=null&&sensors[name]!=='online';
+
+/* ---------- live values ---------- */
+function set(key,value,at){if(value==null)return;data.now[key]={v:value,at:at??data.now[key]?.at}}
+
+async function loadNow(){
+  try{
+    const d=await gql(`{currentTemperature{temperatureC timestamp} currentHumidity{humidityPercent timestamp} currentPressure{pressureHpa timestamp}
+      currentAirQuality{aqi co2Ppm nh3Ppm alcoholPpm timestamp} currentWeather{condition dewPointC seaLevelPressureHpa timestamp}
+      currentMeterReading{meterValue timestamp} currentSmartPlug{currentWatts currentVolts currentAmps polledAt}}`);
+    const a=d.currentAirQuality,p=d.currentSmartPlug;
+    if(d.currentTemperature)set('temp',d.currentTemperature.temperatureC,d.currentTemperature.timestamp);
+    if(d.currentHumidity)set('hum',d.currentHumidity.humidityPercent,d.currentHumidity.timestamp);
+    if(d.currentPressure)set('pres',d.currentPressure.pressureHpa,d.currentPressure.timestamp);
+    if(a){set('co2',a.co2Ppm,a.timestamp);set('nh3',a.nh3Ppm,a.timestamp);set('alc',a.alcoholPpm,a.timestamp);set('aqi',a.aqi,a.timestamp)}
+    if(p&&p.currentWatts!=null){set('power',p.currentWatts,p.polledAt);data.now.volts={v:p.currentVolts};data.now.amps={v:p.currentAmps}}
+    data.weather=d.currentWeather;data.meter=d.currentMeterReading;
+    render();
+  }catch(e){console.error('Live values failed',e)}
+}
+
+function connect(){
+  // EventSource reconnects by itself; opening another one here would leak streams.
+  const es=new EventSource('/events');
+  es.onopen=()=>{live=true;render()};
+  es.onerror=()=>{live=false;render()};
+  es.onmessage=ev=>{
+    const msg=JSON.parse(ev.data),d=msg.data;
+    live=true;
+    if(msg.type==='heartbeat'||!d)return;
+    if(msg.type==='temperature_update')set('temp',d.temperature_c,d.timestamp_iso);
+    else if(msg.type==='humidity_update')set('hum',d.humidity_percent,d.timestamp_iso);
+    else if(msg.type==='pressure_update')set('pres',d.pressure_hpa,d.timestamp_iso);
+    else if(msg.type==='air_quality_update'){set('co2',d.co2_ppm,d.timestamp_iso);set('nh3',d.nh3_ppm,d.timestamp_iso);set('alc',d.alcohol_ppm,d.timestamp_iso);set('aqi',d.aqi,d.timestamp_iso)}
+    else if(msg.type==='sensor_status'){
+      for(const k of ['bm280','mq135','esp32cam','smartplug'])if(d[k])sensors[k]=d[k].status;
+      const p=d.smartplug;
+      if(p&&p.watts!=null){set('power',p.watts,p.polled_at);data.now.volts={v:p.volts};data.now.amps={v:p.amps}}
+    }
+    render();
+  };
+}
+
+/* ---------- rendering ---------- */
+const SUN='<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="13" fill="var(--plug)"/><path d="M30 5v5M30 50v5M5 30h5M50 30h5M12.3 12.3l3.5 3.5M44.2 44.2l3.5 3.5M12.3 47.7l3.5-3.5M44.2 15.8l3.5-3.5" stroke="var(--plug)" stroke-width="3.5" stroke-linecap="round"/></svg>';
+const cloud=extra=>`<svg viewBox="0 0 60 60"><path d="M18 40h26a10 10 0 0 0 1-20 15 15 0 0 0-29 3 8.5 8.5 0 0 0 2 17z" fill="var(--mut)" opacity=".55"/>${extra}</svg>`;
+const drops=c=>`<path d="M22 46l-3 8M33 46l-3 8M44 46l-3 8" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/>`;
+const WX={Clear:SUN,Clouds:cloud(''),CloudsHeavy:cloud(''),Fog:cloud('<path d="M14 47h32M20 54h22" stroke="var(--mut)" stroke-width="3.5" stroke-linecap="round"/>'),Rain:cloud(drops('var(--hum)')),Drizzle:cloud(drops('var(--hum)')),Sleet:cloud(drops('var(--pres)')),Snow:cloud('<g fill="var(--hum)"><circle cx="21" cy="50" r="3"/><circle cx="32" cy="54" r="3"/><circle cx="43" cy="50" r="3"/></g>'),Thunderstorm:cloud('<path d="M32 38l-7 11h7l-3 9 11-13h-7l4-7z" fill="var(--plug)"/>')};
+const badge=(ok)=>ok?'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="var(--ok)" opacity=".16"/><path d="m19 31 8 8 15-17" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>':'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="var(--warn)" opacity=".18"/><path d="M33 12 19 33h10l-2 15 15-23H31z" fill="var(--warn)"/></svg>';
+const row=(a,b)=>`<div class="row"><span class="mut">${a}</span><span>${b}</span></div>`;
+
+function tileStatus(key){
+  const m=M[key],r=data.now[key];
+  if(isOff(m.sensor))return{off:true,text:r?.at?t('seen')(when(r.at)):cap(t('off'))};
+  if(!r)return{off:false,text:t('loading'),quiet:true};
+  if(key==='co2'&&data.now.aqi)return{text:t('goodair')[data.now.aqi.v-1]||''};
+  if(key==='power'&&data.now.volts)return{text:`${num(data.now.volts.v)} V, ${num(data.now.amps?.v,2)} A`};
+  return{text:t('upd')(when(r.at))};
+}
+
+function render(){
+  // header
+  $('#livedot').className='dot'+(live===false?' bad':live===null?' wait':'');
+  $('#livetext').textContent=t(live===false?'offline':live===null?'connecting':'live');
+
+  // notice
+  const problems=[];
+  if(live===false)problems.push(t('nLive'));
+  if(isOff('bm280'))problems.push(t('nClimate'));
+  if(isOff('mq135'))problems.push(t('nAir'));
+  if(isOff('esp32cam'))problems.push(t('nCam'));
+  if(isOff('smartplug'))problems.push(t('nPlug'));
+  $('#notice').hidden=!problems.length;
+  put($('#noticetext'),problems.map(p=>`<b>${p[0]}</b> ${p[1]}`).join('<br>'));
+
+  // tiles
+  put($('#tiles'),Object.entries(M).map(([k,m])=>{const s=tileStatus(k);
+    return `<button class="tile${s.off?' off':''}" role="tab" id="t-${k}" data-k="${k}" aria-selected="${k===metric}" style="--c:var(--${m.c})"><span class="l">${ic(ICON[k])}${t(k)}</span><span class="v num">${num(data.now[k]?.v,m.d)}<small>${m.unit}</small></span><span class="st${s.off?' bad':s.quiet?'':' ok'}">${s.quiet?'':ic(s.off?ICON.late:ICON.ok)}<span>${esc(s.text)}</span></span></button>`}).join(''));
+
+  // air
+  const aqi=data.now.aqi?.v;
+  $('#aqword').textContent=t('q')[aqi-1]||'–';
+  put($('#scale'),[1,2,3,4,5].map(i=>`<i class="${i===aqi?'on':''}"></i>`).join(''));
+  put($('#gas'),row(t('co2n'),num(data.now.co2?.v)+' ppm')+row(t('nh3'),num(data.now.nh3?.v)+' ppm')+row(t('alc'),num(data.now.alc?.v)+' ppm'));
+
+  // weather
+  const w=data.weather,p=data.now.pres?.v;
+  put($('#wxicon'),WX[w?.condition]||cloud(''));
+  $('#wxword').textContent=w?(t('w')[w.condition]||w.condition):'–';
+  $('#wxat').textContent=w?t('upd')(when(w.timestamp)):'';
+  put($('#wx'),row(t('sea'),num(w?.seaLevelPressureHpa)+' hPa')+row(t('dew'),num(w?.dewPointC,1)+' °C')+row(t('rain'),p==null?'–':t(p<935?'rHigh':p<950?'rVar':'rLow')));
+
+  renderOutages();renderSensors();renderMeter();renderCamera();
+}
+
+const range2=(e)=>e.startTime?`${fmt(e.startTime,{...DM,...HM})}${e.endTime?'–'+fmt(e.endTime,dayKey(e.startTime)===dayKey(e.endTime)?HM:{...DM,...HM}):''}`:(e.startTimeStr||'–');
+
+function renderOutages(){
+  const o=data.outages;if(!o)return;
+  const active=o.currentPowerOutages,next=o.upcomingPowerOutages,s=o.powerOutagesSummary||{};
+  const first=active[0]||next[0];
+  put($('#outicon'),badge(!first));
+  $('#outword').textContent=t(active.length?'activeN':next.length?'planN':'clear');
+  $('#outat').textContent=first?`${first.locality||''} ${range2(first)}`:(s.lastCheck?t('chk')(when(s.lastCheck)):'');
+  const past=o.powerOutageHistory.find(e=>/^plan/i.test(e.causeType||'')&&e.startTime&&toDate(e.startTime)<new Date());
+  put($('#outrows'),row(t('act'),active.length)+row(t('plan'),next.length)+row(t('last'),past?fmt(past.startTime,DM):t('none')));
+}
+
+function renderSensors(){
+  const u=data.uptime,pc=v=>v==null?'–':num(v,1)+'%';
+  const line=(name,chip,status,value)=>{
+    const word=t(status==='online'?'on':status==null?'loading':status==='stale'?'stale':'off');
+    return `<div class="row"><span class="sn"><i class="dot${status==null?' wait':status==='online'?'':' bad'}"></i><span>${name}<small>${chip?chip+', '+word:cap(word)}</small></span></span><span>${value}</span></div>`};
+  put($('#sens'),line(t('cli'),'BME280',sensors.bm280,pc(u?.bm280UptimePercent))+line(t('aq'),'MQ135',sensors.mq135,pc(u?.mq135UptimePercent))+line(t('cam'),'ESP32',sensors.esp32cam,pc(u?.esp32camUptimePercent))+line(t('power'),'',sensors.smartplug,`<span class="mut" style="font-weight:400">${t('nt')}</span>`));
+}
+
+// One reading per day (the last one); use is the step from the day before.
+function dailyUse(){
+  const byDay=new Map();
+  for(const r of data.meterRows)byDay.set(dayKey(r.timestampUnix),{at:r.timestampUnix,v:parseFloat(r.meterValue)});
+  const days=[...byDay.values()];
+  return days.slice(1).map((d,i)=>({at:d.at,from:days[i].at,n:d.v-days[i].v})).filter(d=>d.n>=0).slice(-7);
+}
+
+function renderMeter(){
+  const m=data.meter;
+  $('#meter').textContent=m?num(parseFloat(m.meterValue)):'–';
+  $('#readat').textContent=m?t('readat')(when(m.timestamp)):'';
+  const use=dailyUse(),max=Math.max(1,...use.map(u=>u.n)),lastUse=use.at(-1);
+  $('#use').textContent=lastUse?t('use')(num(lastUse.n),when(lastUse.from)):'';
+  put($('#bars'),use.map(u=>`<div><b>${num(u.n)}</b><i style="height:${u.n/max*74}%"></i>${cap(fmt(u.at,{weekday:'short'}).replace('.',''))}</div>`).join(''));
+}
+
+function renderCamera(){
+  $('#camtext').textContent=t(photoState==='busy'?'taking':photoState==='fail'?'camfail':'nophoto');
+  $('#camtext').hidden=photoState==='ok';
+  $('#photo').hidden=photoState!=='ok';
+  $('#photo').alt=photoTime?t('readat')(when(photoTime)):'';
+  $('#shoot').disabled=photoState==='busy'||sensors.esp32cam==='offline';
+  $('#shoot span').textContent=t('photo');
+}
+
+async function takePhoto(resolution){
+  photoState='busy';renderCamera();
+  try{
+    const body={gain:Number($('#gain').value),flash:$('#flash').checked};
+    if(resolution)body.resolution=resolution;
+    const res=await fetch('/webcam/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
+    const d=await res.json();
+    if(!d.success||!d.image)throw new Error(d.error||'capture failed');
+    $('#photo').src=d.image;photoTime=d.timestamp;photoState='ok';
+  }catch(e){console.error('Photo failed',e);photoState='fail'}
+  renderCamera();
+}
+
+/* ---------- charts ---------- */
+const seriesCache=new Map();
+async function series(name,rng){
+  const key=name+rng,hit=seriesCache.get(key);
+  if(hit&&Date.now()-hit.got<60000)return hit.value;
+  const value=(await gql(`{series(metric:"${name}",range:"${rng}"){points{t v} low average high}}`)).series;
+  if(!value)throw new Error('no series');
+  seriesCache.set(key,{got:Date.now(),value});
+  return value;
+}
+
+function drawChart(box,points,{color,unit,digits,rng,gap,label}){
+  const W=box.clientWidth,H=box.clientHeight;if(!W)return;
+  if(!points.length){box.innerHTML=`<p class="empty">${t('nodata')}</p>`;box.onpointermove=box.onpointerdown=null;return}
+  const L=44,B=26,T=12,span=SPAN[rng],end=Date.now()/1000,start=end-span;
+  const values=points.map(p=>p.v);let lo=Math.min(...values),hi=Math.max(...values);
+  if(hi-lo<2){lo-=1;hi+=1}
+  const raw=(hi-lo)/4,mag=10**Math.floor(Math.log10(raw)),step=[1,2,5,10].map(x=>x*mag).find(x=>x>=raw);
+  lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const X=v=>L+Math.min(1,Math.max(0,(v-start)/span))*(W-L-6),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let g='';
+  for(let v=lo;v<=hi+step/9;v+=step)g+=`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${num(v,step<1?1:0)}</text>`;
+  const ticks=W<500?4:7,tickFmt=rng==='day'?HM:rng==='year'?{month:'short'}:DM;
+  for(let i=0;i<ticks;i++){const at=start+span*(i+.5)/ticks;g+=`<text x="${X(at)}" y="${H-5}" text-anchor="middle">${fmt(at,tickFmt)}</text>`}
+  // A silent stretch breaks the line instead of being bridged.
+  const runs=[];points.forEach((p,i)=>{if(!i||p.t-points[i-1].t>gap)runs.push([]);runs.at(-1).push(p)});
+  const id='g-'+box.id;
+  for(const run of runs){
+    const d=run.map(p=>X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join('L');
+    g+=run.length>1?`<path d="M${d}L${X(run.at(-1).t)} ${H-B}L${X(run[0].t)} ${H-B}z" fill="url(#${id})"/><path d="M${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
+      :`<circle cx="${X(run[0].t)}" cy="${Y(run[0].v)}" r="3.5" fill="${color}"/>`;
+  }
+  box.innerHTML=`<svg role="img" viewBox="0 0 ${W} ${H}" aria-label="${esc(label)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:.22"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs><g font-size="12" fill="var(--mut)">${g}</g><g class="cur" visibility="hidden"><line y1="${T}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="3 3"/><circle r="5" fill="${color}" stroke="var(--card)" stroke-width="2"/></g></svg><div class="tip"></div>`;
+  const tip=box.querySelector('.tip'),cur=box.querySelector('.cur');
+  box.onpointermove=box.onpointerdown=ev=>{
+    const px=ev.clientX-box.getBoundingClientRect().left;
+    const p=points.reduce((a,b)=>Math.abs(X(b.t)-px)<Math.abs(X(a.t)-px)?b:a),cx=X(p.t),cy=Y(p.v);
+    cur.setAttribute('visibility','visible');
+    cur.firstChild.setAttribute('x1',cx);cur.firstChild.setAttribute('x2',cx);cur.lastChild.setAttribute('cx',cx);cur.lastChild.setAttribute('cy',cy);
+    tip.innerHTML=`<b>${num(p.v,digits)} ${unit}</b>${fmt(p.t,{...DM,...HM,...(rng==='year'?{year:'numeric'}:{})})}`;
+    tip.style.opacity=1;tip.style.transform=`translate(${Math.max(0,Math.min(W-tip.offsetWidth,cx-tip.offsetWidth/2))}px,${Math.max(0,cy-tip.offsetHeight-14)}px)`;
+  };
+  box.onpointerleave=()=>{tip.style.opacity=0;cur.setAttribute('visibility','hidden')};
+}
+
+const gapFor=rng=>Math.max(3*SPAN[rng]/240,1800);
+const rangeButtons=(current,prefix)=>Object.keys(SPAN).map(k=>`<button id="${prefix}-${k}" data-r="${k}" aria-pressed="${k===current}">${t(k)}</button>`).join('');
+
+let drawn=0;
+async function drawMain(){
+  const m=M[metric],ticket=++drawn,box=$('#chart'),rng=range;
+  put($('#range'),rangeButtons(rng,'r'));
+  try{
+    const s=await series(m.series,rng);
+    if(ticket!==drawn)return;
+    $('#stats').innerHTML=s.points.length?[['low',s.low],['avg',s.average],['high',s.high]].map(([k,v])=>`<span>${t(k)}<b>${num(v,m.d)} ${m.unit}</b></span>`).join(''):'';
+    drawChart(box,s.points,{color:`var(--${m.c})`,unit:m.unit,digits:m.d,rng,gap:gapFor(rng),label:`${t(metric)}, ${t(rng)}`});
+  }catch(e){
+    console.error('Chart failed',e);
+    if(ticket===drawn){$('#stats').innerHTML='';box.innerHTML=`<p class="empty">${t('failed')}</p>`}
+  }
+}
+
+/* ---------- history dialog ---------- */
+let view=null,viewRange='week',airKey='nh3',sensorTab='up',opened=0;
+const TITLES={meter:'meter',air:'aq',weather:'out',outages:'pow',sensors:'sens'};
+const seg=(id,items,current)=>`<div class="seg" id="${id}">${items.map(([k,label])=>`<button id="${id}-${k}" data-v="${k}" aria-pressed="${k===current}">${label}</button>`).join('')}</div>`;
+const list=items=>items.length?`<ul>${items.join('')}</ul>`:`<p class="mut">${t('none')}</p>`;
+const duration=sec=>{const m=Math.floor(sec/60),h=Math.floor(m/60),d=Math.floor(h/24);return d?`${d} d ${h%24} h`:h?`${h} h ${m%60} min`:m?`${m} min`:`${Math.floor(sec)} s`};
+
+async function drawDialog(){
+  if(!view)return;
+  const ticket=++opened,body=$('#dbody'),current=view;
+  $('#dtitle').textContent=t(TITLES[current]);
+  $('#dclose').setAttribute('aria-label',t('close'));
+  const fresh=()=>ticket===opened&&view===current&&$('#dialog').open;
+  const focused=body.contains(document.activeElement)?document.activeElement.id:null;
+  const show=html=>{body.style.opacity='';body.innerHTML=html;if(focused)document.getElementById(focused)?.focus({preventScroll:true})};
+  try{
+    if(current==='air'||current==='meter'){
+      const ranges=current==='meter'?['month','year']:Object.keys(SPAN);
+      if(!ranges.includes(viewRange))viewRange=ranges[0];
+      let points,opts;
+      if(current==='air'){
+        const s=await series(airKey==='alc'?'alcohol':airKey,viewRange);
+        points=s.points;opts={color:'var(--air)',unit:airKey==='aqi'?'':'ppm',digits:airKey==='aqi'?1:0,gap:gapFor(viewRange),label:t(airKey)};
+      }else{
+        const rows=(await gql(`{meterHistory(range:"${viewRange}",limit:1000){meterValue timestampUnix}}`)).meterHistory;
+        points=rows.map(r=>({t:r.timestampUnix,v:parseFloat(r.meterValue)})).filter(p=>isFinite(p.v)).sort((a,b)=>a.t-b.t);
+        opts={color:'var(--plug)',unit:'kWh',digits:0,gap:viewRange==='month'?3*86400:14*86400,label:t('use7')};
+      }
+      if(!fresh())return;
+      show(`<div class="tabs">${current==='air'?seg('airkey',[['nh3',t('nh3')],['alc',t('alc')],['aqi',t('aqi')]],airKey):''}${seg('drange',ranges.map(k=>[k,t(k)]),viewRange)}</div><div class="chart" id="dchart"></div>`);
+      drawChart($('#dchart'),points,{...opts,rng:viewRange});
+    }else if(current==='weather'){
+      const rows=(await gql('{weatherHistory(limit:1000){condition timestampUnix}}')).weatherHistory.sort((a,b)=>b.timestampUnix-a.timestampUnix);
+      if(!fresh())return;
+      // Keep the moment each condition started.
+      const changes=rows.filter((r,i)=>i===rows.length-1||rows[i+1].condition!==r.condition).slice(0,100);
+      show(list(changes.map(r=>`<li><span>${esc(t('w')[r.condition]||r.condition)}</span><span class="mut">${fmt(r.timestampUnix,{...DM,...HM})}</span></li>`)));
+    }else if(current==='outages'){
+      const o=data.outages;if(!o){show(`<p class="mut">${t('loading')}</p>`);return}
+      const seen=new Set([...o.currentPowerOutages,...o.upcomingPowerOutages].map(e=>e.outageCode));
+      const item=e=>`<li><span><b>${esc(e.locality||'–')}</b><br><span class="mut sm">${t(/^plan/i.test(e.causeType||'')?'planned':'accidental')}${e.numAffected?', '+t('clients')(esc(e.numAffected)):''}${e.details?'<br>'+esc(e.details):''}</span></span><span class="sm">${esc(range2(e))}</span></li>`;
+      show(`<h3 style="margin-top:0">${t('act')}</h3>${list(o.currentPowerOutages.map(item))}<h3>${t('plan')}</h3>${list(o.upcomingPowerOutages.map(item))}<h3>${t('past')}</h3>${list(o.powerOutageHistory.filter(e=>!seen.has(e.outageCode)).slice(0,50).map(item))}`);
+    }else{
+      // No year here: listing a year of incidents reads close to a million rows.
+      const ranges=['day','week','month'];
+      if(!ranges.includes(viewRange))viewRange='week';
+      const hours=SPAN[viewRange]/3600;
+      const d=await gql(`{uptimeStats(hoursBack:${hours}){bm280UptimePercent mq135UptimePercent esp32camUptimePercent totalMinutes} downtimeEvents(hoursBack:${hours}){sensor startTime endTime durationSeconds}}`);
+      if(!fresh())return;
+      const u=d.uptimeStats,ev=d.downtimeEvents,name={bm280:t('cli'),mq135:t('aq'),esp32cam:t('cam'),hub:t('hub')};
+      const content=sensorTab==='up'
+        ?`<ul>${[['cli',u.bm280UptimePercent],['aq',u.mq135UptimePercent],['cam',u.esp32camUptimePercent]].map(([k,v])=>`<li><span>${t(k)}</span><span class="num">${num(v,1)}%</span></li>`).join('')}</ul><p class="mut sm" style="margin-top:12px">${t('monitored')(duration((u.totalMinutes||0)*60))}</p>`
+        :ev.length?list(ev.slice(0,100).map(e=>`<li><span>${esc(name[e.sensor]||e.sensor)}<br><span class="mut sm">${fmt(e.startTime,{...DM,...HM})} – ${fmt(e.endTime,{...DM,...HM})}</span></span><span class="mut">${duration(e.durationSeconds||0)}</span></li>`)):`<p class="mut">${t('noinc')}</p>`;
+      show(`<div class="tabs">${seg('stab',[['up',t('up')],['inc',`${t('incidents')} (${ev.length})`]],sensorTab)}${seg('drange',ranges.map(k=>[k,t(k)]),viewRange)}</div>${content}`);
+    }
+  }catch(e){
+    console.error('History failed',e);
+    if(fresh())show(`<p class="mut">${t('failed')}</p>`);
+  }
+}
+
+/* ---------- periodic loads ---------- */
+async function loadSlow(){
+  const jobs=[
+    gql('{meterHistory(range:"month",limit:1000){meterValue timestampUnix}}').then(d=>data.meterRows=d.meterHistory.sort((a,b)=>a.timestampUnix-b.timestampUnix)),
+    gql('{uptimeStats(hoursBack:24){bm280UptimePercent mq135UptimePercent esp32camUptimePercent}}').then(d=>data.uptime=d.uptimeStats),
+    gql(`{currentPowerOutages{outageCode causeType locality startTime endTime startTimeStr details numAffected}
+      upcomingPowerOutages(daysAhead:28){outageCode causeType locality startTime endTime startTimeStr details numAffected}
+      powerOutageHistory(limit:100){outageCode causeType locality startTime endTime startTimeStr details numAffected}
+      powerOutagesSummary{lastCheck}}`).then(d=>data.outages=d)
+  ];
+  for(const r of await Promise.allSettled(jobs))if(r.status==='rejected')console.error('Load failed',r.reason);
+  render();
+}
+
+/* ---------- language, theme, events ---------- */
+const dark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+function themeUi(){
+  $('#theme').innerHTML=ic(dark()?ICON.sun:ICON.moon);
+  $('meta[name="theme-color"]').content=dark()?'#0e0f11':'#f4f4f2';
+}
+function clock(){$('#clock').textContent=new Date().toLocaleString(locale(),{timeZone:TZ,weekday:'short',...DM,...HM})}
+function language(){
+  root.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('.more').forEach(b=>b.innerHTML=t('history')+ic(ICON.next));
+  $('#lang').textContent=lang==='ro'?'EN':'RO';$('#lang').lang=lang==='ro'?'en':'ro';
+  $('#lang').setAttribute('aria-label',t('langL'));$('#theme').setAttribute('aria-label',t('themeL'));$('#explore').setAttribute('aria-label',t('meas'));
+  clock();render();drawMain();
+}
+
+$('#tiles').onclick=e=>{const b=e.target.closest('[data-k]');if(b){metric=b.dataset.k;render();drawMain()}};
+$('#range').onclick=e=>{const b=e.target.closest('[data-r]');if(b){range=b.dataset.r;drawMain()}};
+$('#lang').onclick=()=>{lang=lang==='ro'?'en':'ro';try{localStorage.setItem('hub-lang',lang)}catch{}language()};
+$('#theme').onclick=()=>{root.dataset.theme=dark()?'light':'dark';try{localStorage.setItem('hub-theme',root.dataset.theme)}catch{}themeUi()};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',themeUi);
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{view=b.dataset.open;viewRange=view==='meter'?'month':'week';$('#dbody').innerHTML=`<p class="mut">${t('loading')}</p>`;$('#dialog').showModal();drawDialog()});
+$('#dclose').onclick=()=>$('#dialog').close();
+$('#dialog').addEventListener('click',e=>{
+  if(e.target===$('#dialog'))return $('#dialog').close();
+  const b=e.target.closest('[data-v]');if(!b)return;
+  const group=b.parentElement.id;
+  if(group==='drange')viewRange=b.dataset.v,$('#dbody').style.opacity=.5;else if(group==='airkey')airKey=b.dataset.v;else sensorTab=b.dataset.v;
+  drawDialog();
+});
+// The close event arrives late; a dialog opened again meanwhile keeps its view.
+$('#dialog').addEventListener('close',()=>{if(!$('#dialog').open)view=null});
+$('#shoot').onclick=()=>takePhoto();
+$('#gain').oninput=e=>$('#gainv').textContent=e.target.value;
+
+let width=0;
+new ResizeObserver(()=>{const w=$('#chart').clientWidth;if(w!==width){width=w;drawMain();drawDialog()}}).observe($('#chart'));
+
+themeUi();language();loadNow();loadSlow();connect();takePhoto('VGA (640x480)');
+setInterval(()=>{clock();loadNow();drawMain()},60000);
+setInterval(loadSlow,300000);
+// A phone that wakes up should not show hour-old values.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadNow();loadSlow();drawMain()}});
+</script>
 </body>
 </html>

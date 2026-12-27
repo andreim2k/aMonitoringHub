@@ -10,7 +10,7 @@ session management, data insertion, and querying.
 from datetime import datetime, timezone, timedelta
 import time
 from typing import List, Optional, Dict, Any
-from sqlalchemy import create_engine, Column, Integer, Float, DateTime, String, Index, Boolean
+from sqlalchemy import create_engine, Column, Integer, Float, DateTime, String, Index, Boolean, and_, case
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.sql import func
@@ -1653,7 +1653,8 @@ class DatabaseManager:
         try:
             with self.get_session() as session:
                 cutoff = datetime.now(timezone.utc) - timedelta(hours=hours_back)
-                return session.query(SystemHeartbeat).filter(
+                # Plain rows, not ORM objects: a year is close to a million of them.
+                return session.query(*SystemHeartbeat.__table__.columns).filter(
                     SystemHeartbeat.timestamp >= cutoff
                 ).order_by(SystemHeartbeat.timestamp.asc()).all()
         except Exception as e:
@@ -1662,40 +1663,41 @@ class DatabaseManager:
 
     def get_uptime_stats(self, hours_back: int = 24) -> Dict[str, Any]:
         """Calculates uptime percentages per sensor and overall."""
+        stats = {
+            'hours_back': hours_back,
+            'bm280_uptime_percent': 0.0,
+            'mq135_uptime_percent': 0.0,
+            'esp32cam_uptime_percent': 0.0,
+            'total_uptime_percent': 0.0,
+            'total_minutes': 0,
+        }
         try:
-            heartbeats = self.get_heartbeats_by_range(hours_back)
-            total = len(heartbeats)
-            if total == 0:
-                return {
-                    'hours_back': hours_back,
-                    'bm280_uptime_percent': 0.0,
-                    'mq135_uptime_percent': 0.0,
-                    'esp32cam_uptime_percent': 0.0,
-                    'total_uptime_percent': 0.0,
-                    'total_minutes': 0,
-                }
-            bm280 = sum(1 for h in heartbeats if h.bm280_up)
-            mq135 = sum(1 for h in heartbeats if h.mq135_up)
-            esp = sum(1 for h in heartbeats if h.esp32cam_up)
-            all_up = sum(1 for h in heartbeats if h.bm280_up and h.mq135_up and h.esp32cam_up)
-            return {
-                'hours_back': hours_back,
-                'bm280_uptime_percent': round(100.0 * bm280 / total, 2),
-                'mq135_uptime_percent': round(100.0 * mq135 / total, 2),
-                'esp32cam_uptime_percent': round(100.0 * esp / total, 2),
-                'total_uptime_percent': round(100.0 * all_up / total, 2),
-                'total_minutes': total,
-            }
+            beat = SystemHeartbeat
+            cutoff = datetime.now(timezone.utc) - timedelta(hours=hours_back)
+
+            def count_if(condition):
+                return func.sum(case((condition, 1), else_=0))
+
+            # Counted in the database, so no rows are loaded.
+            with self.get_session() as session:
+                total, bm280, mq135, esp, all_up = session.query(
+                    func.count(beat.id),
+                    count_if(beat.bm280_up),
+                    count_if(beat.mq135_up),
+                    count_if(beat.esp32cam_up),
+                    count_if(and_(beat.bm280_up, beat.mq135_up, beat.esp32cam_up)),
+                ).filter(beat.timestamp >= cutoff).one()
+            if total:
+                stats.update({
+                    'bm280_uptime_percent': round(100.0 * bm280 / total, 2),
+                    'mq135_uptime_percent': round(100.0 * mq135 / total, 2),
+                    'esp32cam_uptime_percent': round(100.0 * esp / total, 2),
+                    'total_uptime_percent': round(100.0 * all_up / total, 2),
+                    'total_minutes': total,
+                })
         except Exception as e:
             self.logger.error(f"Error computing uptime stats: {e}")
-            return {
-                'hours_back': hours_back,
-                'bm280_uptime_percent': 0.0,
-                'mq135_uptime_percent': 0.0,
-                'esp32cam_uptime_percent': 0.0,
-                'total_uptime_percent': 0.0,
-                'total_minutes': 0,
-            }
+        return stats
 
     def get_downtime_events(self, hours_back: int = 24) -> List[Dict[str, Any]]:
         """Collapses consecutive `false` heartbeats into downtime events per sensor.

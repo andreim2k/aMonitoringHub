@@ -4,8 +4,8 @@
   "description": "Real-time weather and environmental monitoring dashboard.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0a1e",
-  "theme_color": "#0b0a1e",
+  "background_color": "#f4f4f2",
+  "theme_color": "#f4f4f2",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
