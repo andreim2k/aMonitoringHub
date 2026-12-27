@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ro">
 <head>
 <meta charset="utf-8">
 <title>Monitoring Hub</title>
@@ -223,7 +223,7 @@ const sensors={};   // name -> status string, filled by the event stream
 let metric='temp',range='day',live=null,photoState='none',photoTime=null;
 
 let stored=null;try{stored=localStorage.getItem('hub-lang')}catch{}
-let lang=S[stored]?stored:/^ro/i.test(navigator.language)?'ro':'en';
+let lang=S[stored]?stored:'ro';
 const t=k=>S[lang][k];
 const locale=()=>lang==='ro'?'ro-RO':'en-GB';
 const num=(v,d=0)=>v==null||!isFinite(v)?'–':Number(v).toLocaleString(locale(),{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:Math.abs(v)>9999?'always':false});
