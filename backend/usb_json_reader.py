@@ -206,11 +206,13 @@ class USBJSONReader:
                     silence_duration = None
                     
                     if self.processor:
-                        # Check processor timestamps (same source as health endpoint)
-                        if hasattr(self.processor, 'last_bm280_reading') and self.processor.last_bm280_reading:
-                            check_time = self.processor.last_bm280_reading
-                        elif hasattr(self.processor, 'last_mq135_reading') and self.processor.last_mq135_reading:
-                            check_time = self.processor.last_mq135_reading
+                        # Use the newest reading from either sensor, so that one dead
+                        # sensor does not count as a dead serial link.
+                        readings = [
+                            getattr(self.processor, 'last_bm280_reading', None),
+                            getattr(self.processor, 'last_mq135_reading', None),
+                        ]
+                        check_time = max((t for t in readings if t), default=None)
                     
                     # Fallback to USBJSONReader timestamps if processor timestamps not available
                     if check_time is None:
